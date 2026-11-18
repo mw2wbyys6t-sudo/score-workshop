@@ -6,8 +6,11 @@
 # 模型文件（大，不入库；scripts/download-models.sh 拉取）
 /models/
 
-# 用户录音（含个人音频与标注，不入库）
-/m0/recordings/
+# 用户录音（含个人音频与逐段标注，不入库；协议 README 与空模板入库）
+/m0/recordings/*.wav
+/m0/recordings/*.m4a
+/m0/recordings/*.mp3
+/m0/recordings/*.truth.csv
 
 # Python
 __pycache__/
