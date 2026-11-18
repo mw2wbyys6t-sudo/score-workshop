@@ -28,6 +28,36 @@ fn main() {
                 }
             }
         }
+        Some("beats") => {
+            let path = args.get(1).expect("usage: m0cli beats <wav> [model_dir]");
+            let dir = args.get(2).map(String::as_str).unwrap_or("models");
+            let mel = format!("{dir}/mel_spectrogram.onnx");
+            let beat = format!("{dir}/beat_this_small.onnx");
+            match m0cli::beats::beats_wav(path, &mel, &beat) {
+                Ok(o) => {
+                    println!(
+                        "{{\"beats\":[{}],\"downbeats\":[{}],\"bpm\":{:.1},\"beats_per_bar\":{}}}",
+                        o.beats
+                            .iter()
+                            .map(|b| format!("{b:.4}"))
+                            .collect::<Vec<_>>()
+                            .join(","),
+                        o.downbeats
+                            .iter()
+                            .map(|b| format!("{b:.4}"))
+                            .collect::<Vec<_>>()
+                            .join(","),
+                        o.bpm,
+                        o.beats_per_bar
+                    );
+                    eprintln!("BEATS {} DOWNBEATS {}", o.beats.len(), o.downbeats.len());
+                }
+                Err(e) => {
+                    eprintln!("ERROR {e}");
+                    exit(1);
+                }
+            }
+        }
         _ => {
             eprintln!("usage: m0cli <transcribe|beats> ...");
             exit(2);

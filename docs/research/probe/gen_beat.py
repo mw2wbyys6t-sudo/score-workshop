@@ -34,7 +34,7 @@ def chord_tone(midi, dur, amp=0.18):
 bars = [[60, 64, 67], [65, 69, 72], [67, 71, 74], [72, 76, 79]]
 
 total = BEATS * SPB
-audio = np.zeros(int(SR * total) + SR // 2)
+audio = np.zeros(int(SR * total))
 
 truth_beats = []
 truth_downbeats = []

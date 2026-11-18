@@ -1,25 +1,4 @@
-TIMING model=models/beat_this_small.onnx model_load=35.3766ms analyze=195.5162ms
-BEATS 17
-BEAT idx=0 time=0.0000
-BEAT idx=1 time=0.5000
-BEAT idx=2 time=1.0000
-BEAT idx=3 time=1.5000
-BEAT idx=4 time=2.0000
-BEAT idx=5 time=2.5200
-BEAT idx=6 time=3.0000
-BEAT idx=7 time=3.5000
-BEAT idx=8 time=4.0000
-BEAT idx=9 time=4.5200
-BEAT idx=10 time=5.0200
-BEAT idx=11 time=5.5200
-BEAT idx=12 time=6.0200
-BEAT idx=13 time=6.5200
-BEAT idx=14 time=7.0200
-BEAT idx=15 time=7.5200
-BEAT idx=16 time=8.0400
-DOWNBEATS 5
-DOWNBEAT idx=0 time=0.0000
-DOWNBEAT idx=1 time=2.0000
-DOWNBEAT idx=2 time=4.0000
-DOWNBEAT idx=3 time=6.0200
-DOWNBEAT idx=4 time=8.0400
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running `target\release\m0cli.exe beats crates/m0cli/tests/fixtures/beat.wav 'F:/tmp/btprobe/models'`
+{"beats":[0.0000,0.5000,1.0000,1.5000,2.0000,2.5200,3.0000,3.5000,4.0000,4.5200,5.0200,5.5200,6.0200,6.5200,7.0200,7.5200],"downbeats":[0.0000,2.0000,4.0000,6.0200],"bpm":120.0,"beats_per_bar":4}
+BEATS 16 DOWNBEATS 4
