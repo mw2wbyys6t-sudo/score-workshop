@@ -1,0 +1,27 @@
+# 构建产物
+/target/
+/pkg/
+*.exe
+
+# 模型文件（大，不入库；scripts/download-models.sh 拉取）
+/models/
+
+# 用户录音（含个人音频与标注，不入库）
+/m0/recordings/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 评测中间产物与本地报告日志（报告 md 入库，日志不入库）
+/m0/reports/*.log
+/m0/corpus/out/
+
+# 会话工具数据（credits 报告等，不属于项目内容）
+/.qoder-credits/
+
+# IDE
+.vscode/
+.idea/
+*.swp

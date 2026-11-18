@@ -1,0 +1,36 @@
+INPUT melody.wav samples=176400 rate=22050 dur=8.000s
+TIMING threads=8 model_load=75.1306ms infer=155.3543ms ratio=51.5x_realtime
+NOTE onset=0.0116 offset=0.4876 midi=60 amp=0.7935 vel=101 dur=0.4760 keep=true
+NOTE onset=0.0116 offset=0.4876 midi=64 amp=0.7581 vel=96 dur=0.4760 keep=true
+NOTE onset=0.0116 offset=0.4876 midi=67 amp=0.6812 vel=87 dur=0.4760 keep=true
+NOTE onset=0.0116 offset=0.3019 midi=79 amp=0.3514 vel=45 dur=0.2902 keep=true
+NOTE onset=0.4992 offset=1.9040 midi=60 amp=0.5548 vel=70 dur=1.4048 keep=true
+NOTE onset=0.4992 offset=1.9389 midi=64 amp=0.6185 vel=79 dur=1.4396 keep=true
+NOTE onset=0.4992 offset=0.9985 midi=67 amp=0.6483 vel=82 dur=0.4992 keep=true
+NOTE onset=0.9985 offset=1.9866 midi=67 amp=0.7081 vel=90 dur=0.9881 keep=true
+NOTE onset=1.9866 offset=2.4974 midi=69 amp=0.7711 vel=98 dur=0.5108 keep=true
+NOTE onset=1.9866 offset=2.2188 midi=84 amp=0.3515 vel=45 dur=0.2322 keep=true
+NOTE onset=1.9982 offset=2.9967 midi=65 amp=0.7502 vel=95 dur=0.9985 keep=true
+NOTE onset=1.9982 offset=2.9967 midi=72 amp=0.6677 vel=85 dur=0.9985 keep=true
+NOTE onset=2.4974 offset=3.9487 midi=69 amp=0.6333 vel=80 dur=1.4512 keep=true
+NOTE onset=2.9967 offset=3.9255 midi=65 amp=0.4835 vel=61 dur=0.9288 keep=true
+NOTE onset=2.9967 offset=3.9848 midi=72 amp=0.7064 vel=90 dur=0.9881 keep=true
+NOTE onset=3.9848 offset=4.4956 midi=71 amp=0.7662 vel=97 dur=0.5108 keep=true
+NOTE onset=3.9848 offset=5.0761 midi=86 amp=0.3646 vel=46 dur=1.0913 keep=true
+NOTE onset=3.9848 offset=4.2750 midi=93 amp=0.3139 vel=40 dur=0.2902 keep=true
+NOTE onset=3.9964 offset=4.9949 midi=67 amp=0.7457 vel=95 dur=0.9985 keep=true
+NOTE onset=3.9964 offset=4.9949 midi=74 amp=0.6746 vel=86 dur=0.9985 keep=true
+NOTE onset=4.4956 offset=5.9469 midi=71 amp=0.6367 vel=81 dur=1.4512 keep=true
+NOTE onset=4.9949 offset=5.9120 midi=67 amp=0.4989 vel=63 dur=0.9172 keep=true
+NOTE onset=4.9949 offset=5.9830 midi=74 amp=0.7042 vel=89 dur=0.9881 keep=true
+NOTE onset=5.9830 offset=6.4938 midi=76 amp=0.7698 vel=98 dur=0.5108 keep=true
+NOTE onset=5.9830 offset=6.9931 midi=79 amp=0.6974 vel=89 dur=1.0101 keep=true
+NOTE onset=5.9830 offset=6.9931 midi=91 amp=0.4164 vel=53 dur=1.0101 keep=true
+NOTE onset=5.9830 offset=7.0047 midi=98 amp=0.3843 vel=49 dur=1.0217 keep=true
+NOTE onset=5.9946 offset=7.9451 midi=72 amp=0.6453 vel=82 dur=1.9505 keep=true
+NOTE onset=6.4938 offset=7.9464 midi=76 amp=0.6509 vel=83 dur=1.4525 keep=true
+NOTE onset=6.9931 offset=7.9812 midi=79 amp=0.7382 vel=94 dur=0.9881 keep=true
+NOTE onset=6.9931 offset=7.9464 midi=91 amp=0.4397 vel=56 dur=0.9533 keep=true
+NOTE onset=7.0047 offset=7.7825 midi=98 amp=0.3383 vel=43 dur=0.7779 keep=true
+NOTE_COUNT raw=32 kept=32 thresh=0
+MIDI_BYTES 259

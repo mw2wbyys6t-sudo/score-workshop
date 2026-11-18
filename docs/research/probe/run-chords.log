@@ -1,0 +1,16 @@
+INPUT chords.wav samples=88200 rate=22050 dur=4.000s
+TIMING threads=8 model_load=73.6406ms infer=151.0625ms ratio=26.5x_realtime
+NOTE onset=0.0116 offset=1.9389 midi=60 amp=0.7229 vel=92 dur=1.9273 keep=true
+NOTE onset=0.0116 offset=1.9621 midi=64 amp=0.7755 vel=98 dur=1.9505 keep=true
+NOTE onset=0.0116 offset=1.9505 midi=67 amp=0.7062 vel=90 dur=1.9389 keep=true
+NOTE onset=0.0116 offset=0.2902 midi=79 amp=0.3834 vel=49 dur=0.2786 keep=false
+NOTE onset=0.8824 offset=1.0565 midi=79 amp=0.3153 vel=40 dur=0.1741 keep=false
+NOTE onset=1.9853 offset=3.9732 midi=69 amp=0.8125 vel=103 dur=1.9879 keep=true
+NOTE onset=1.9866 offset=2.2652 midi=84 amp=0.3861 vel=49 dur=0.2786 keep=false
+NOTE onset=1.9982 offset=3.2869 midi=65 amp=0.7693 vel=98 dur=1.2887 keep=true
+NOTE onset=1.9982 offset=3.9848 midi=72 amp=0.7390 vel=94 dur=1.9866 keep=true
+NOTE onset=2.6367 offset=2.9154 midi=84 amp=0.3414 vel=43 dur=0.2786 keep=false
+NOTE onset=3.2869 offset=3.9848 midi=65 amp=0.7762 vel=99 dur=0.6979 keep=true
+NOTE onset=3.2869 offset=3.7629 midi=84 amp=0.3336 vel=42 dur=0.4760 keep=false
+NOTE_COUNT raw=12 kept=7 thresh=0.5
+MIDI_BYTES 134
