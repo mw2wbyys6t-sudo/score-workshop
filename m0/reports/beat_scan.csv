@@ -1,0 +1,8 @@
+﻿case,n_beats,n_down,b_tp,b_fp,b_fn,b_F1,d_tp,d_fp,d_fn,d_F1,det_meter,truth_meter,meter_ok
+chords_progression,7,4,7,0,9,0.609,4,0,0,1.0,2,4,False
+low_guitar,3,3,3,0,13,0.316,3,0,1,0.857,1,4,False
+melody_chords,11,4,10,1,2,0.87,4,0,0,1.0,3,3,True
+octave_overlap,6,3,4,2,12,0.364,3,0,1,0.857,2,4,False
+pickup_anacrusis,7,4,6,1,11,0.5,3,1,1,0.75,2,4,False
+rubato,5,3,4,1,12,0.381,3,0,1,0.857,1,4,False
+triplets,21,6,8,13,0,0.552,2,4,0,0.5,1,4,False
