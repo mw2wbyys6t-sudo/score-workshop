@@ -477,7 +477,6 @@ dependencies = [
  "score-beat",
  "score-core",
  "score-transcribe",
- "serde_json",
 ]
 
 [[package]]

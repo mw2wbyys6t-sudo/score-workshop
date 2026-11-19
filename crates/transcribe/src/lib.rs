@@ -84,3 +84,53 @@ pub fn read_mono_22050(path: &str) -> Result<Vec<f32>, Box<dyn Error>> {
         })
         .collect())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn n(midi: u8, onset: f64, offset: f64, amp: f32) -> bpp::NoteEvent {
+        bpp::NoteEvent {
+            start_frame: 0,
+            end_frame: 0,
+            start_s: onset,
+            end_s: offset,
+            pitch: midi,
+            amplitude: amp,
+            pitch_bends: None,
+        }
+    }
+
+    #[test]
+    fn amp_filter_drops_low_amplitude() {
+        let params = TranscribeParams { amp_threshold: 0.45, merge_gap_ms: 0.0 };
+        let out = filter_and_merge(vec![n(60, 0.0, 1.0, 0.7), n(72, 0.0, 0.3, 0.3)], &params);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].midi, 60);
+    }
+
+    #[test]
+    fn merge_same_pitch_within_gap() {
+        let params = TranscribeParams { amp_threshold: 0.0, merge_gap_ms: 50.0 };
+        // gap = 10ms < 50ms → 合并
+        let out = filter_and_merge(vec![n(60, 0.0, 1.0, 0.7), n(60, 1.01, 2.0, 0.6)], &params);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].offset, 2.0);
+        assert_eq!(out[0].amplitude, 0.7);
+    }
+
+    #[test]
+    fn no_merge_across_gap() {
+        let params = TranscribeParams { amp_threshold: 0.0, merge_gap_ms: 50.0 };
+        // gap = 100ms > 50ms → 不合并
+        let out = filter_and_merge(vec![n(60, 0.0, 1.0, 0.7), n(60, 1.1, 2.0, 0.6)], &params);
+        assert_eq!(out.len(), 2);
+    }
+
+    #[test]
+    fn different_pitch_not_merged() {
+        let params = TranscribeParams { amp_threshold: 0.0, merge_gap_ms: 1000.0 };
+        let out = filter_and_merge(vec![n(60, 0.0, 1.0, 0.7), n(64, 0.0, 1.0, 0.7)], &params);
+        assert_eq!(out.len(), 2);
+    }
+}

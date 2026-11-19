@@ -96,3 +96,39 @@ fn estimate_meter(beats: &[f32], downbeats: &[f32]) -> u32 {
     }
     best
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bpm_from_regular_grid() {
+        let beats: Vec<f32> = (0..8).map(|i| i as f32 * 0.5).collect();
+        assert!((estimate_bpm(&beats) - 120.0).abs() < 0.5);
+    }
+
+    #[test]
+    fn bpm_insufficient_beats_is_zero() {
+        assert_eq!(estimate_bpm(&[]), 0.0);
+        assert_eq!(estimate_bpm(&[0.0, 0.5]), 0.0);
+    }
+
+    #[test]
+    fn meter_four_four() {
+        let beats: Vec<f32> = (0..16).map(|i| i as f32 * 0.5).collect();
+        let downs: Vec<f32> = vec![0.0, 2.0, 4.0, 6.0];
+        assert_eq!(estimate_meter(&beats, &downs), 4);
+    }
+
+    #[test]
+    fn meter_three_four() {
+        let beats: Vec<f32> = (0..12).map(|i| i as f32 * 0.5).collect();
+        let downs: Vec<f32> = vec![0.0, 1.5, 3.0, 4.5];
+        assert_eq!(estimate_meter(&beats, &downs), 3);
+    }
+
+    #[test]
+    fn meter_defaults_when_insufficient() {
+        assert_eq!(estimate_meter(&[0.0, 0.5, 1.0], &[0.0]), 4);
+    }
+}

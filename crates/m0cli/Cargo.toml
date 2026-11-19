@@ -7,4 +7,3 @@ edition = "2021"
 score-core = { path = "../core" }
 score-transcribe = { path = "../transcribe" }
 score-beat = { path = "../beat" }
-serde_json = "1"
