@@ -1,9 +1,11 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { ThreeEvent } from "@react-three/fiber";
+import { Text } from "@react-three/drei";
 import { C } from "../theme";
 import { useToonGradient, makeToon } from "./toon";
 import { STRING_MIDI, FRET_COUNT, fretPosition, guitarStringFret } from "../lib/music";
+import type { ElementFingering } from "../types";
 
 const SCALE = 14;
 const LEN = fretPosition(FRET_COUNT, SCALE) + 0.6;
@@ -21,9 +23,10 @@ function xToFret(x: number): number {
 interface Props {
   activeNotes: number[];
   onPick: (midi: number) => void;
+  fingering: ElementFingering[];
 }
 
-export default function Fretboard({ activeNotes, onPick }: Props) {
+export default function Fretboard({ activeNotes, onPick, fingering }: Props) {
   const gradient = useToonGradient();
   const wood = useMemo(() => makeToon(C.wood, gradient), [gradient]);
   const woodDark = useMemo(() => makeToon(C.woodDark, gradient), [gradient]);
@@ -91,15 +94,19 @@ export default function Fretboard({ activeNotes, onPick }: Props) {
           <cylinderGeometry args={[stringR(s), stringR(s), LEN, 12]} />
         </mesh>
       ))}
-      {/*  activeNotes 高亮 */}
+      {/*  activeNotes 高亮 + 指号 */}
       {activeNotes.map((midi, i) => {
-        const sf = guitarStringFret(midi);
+        const nf = fingering.flatMap((e) => e.notes).find((n) => n.midi === midi);
+        const sf = nf && nf.string != null && nf.fret != null
+          ? { string: nf.string, fret: nf.fret }
+          : guitarStringFret(midi);
         if (!sf) return null;
         const s = 6 - sf.string;
         const x =
           sf.fret === 0
             ? 0.15
             : (fretPosition(sf.fret - 1, SCALE) + fretPosition(sf.fret, SCALE)) / 2;
+        const finger = nf?.finger ?? 1;
         return (
           <group key={`${midi}-${i}`}>
             <mesh position={[x, 0.16, stringZ(s)]} material={i === 0 ? accent : primary}>
@@ -108,6 +115,9 @@ export default function Fretboard({ activeNotes, onPick }: Props) {
             <mesh position={[x, 0.16, stringZ(s)]} material={inkBasic} scale={1.25}>
               <sphereGeometry args={[0.16, 20, 20]} />
             </mesh>
+            <Text position={[x, 0.55, stringZ(s)]} fontSize={0.3} color={C.ink} anchorX="center" anchorY="middle">
+              {String(finger)}
+            </Text>
           </group>
         );
       })}

@@ -7,4 +7,5 @@ export type { Tuplet } from "./Tuplet";
 export type { NoteEvent } from "./NoteEvent";
 export type { BeatInfo } from "./BeatInfo";
 export type { TranscribeParams } from "./TranscribeParams";
-export type { TranscriptionResult } from "./TranscriptionResult";
+export type { TranscriptionResult } from "./TranscriptionResult";export type { NoteFingering } from "./NoteFingering";
+export type { ElementFingering } from "./ElementFingering";

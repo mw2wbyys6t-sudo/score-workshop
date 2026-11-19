@@ -1,9 +1,10 @@
-import type { MusicalScore, BeatInfo } from "../types";
+import type { MusicalScore, BeatInfo, ElementFingering } from "../types";
 
 export interface ScoreResponse {
   score: MusicalScore;
   musicxml: string | null;
   beat: BeatInfo | null;
+  fingering: ElementFingering[];
 }
 
 export interface ScoreOpts {
@@ -12,6 +13,7 @@ export interface ScoreOpts {
   format?: string;
   amp?: number;
   mergeMs?: number;
+  instrument?: "guitar" | "piano";
 }
 
 export async function fetchScore(file: File, opts: ScoreOpts = {}): Promise<ScoreResponse> {
@@ -22,6 +24,7 @@ export async function fetchScore(file: File, opts: ScoreOpts = {}): Promise<Scor
   if (opts.format) fd.append("format", opts.format);
   if (opts.amp !== undefined) fd.append("amp", String(opts.amp));
   if (opts.mergeMs !== undefined) fd.append("merge_ms", String(opts.mergeMs));
+  if (opts.instrument) fd.append("instrument", opts.instrument);
   const res = await fetch("/api/score", { method: "POST", body: fd });
   if (!res.ok) throw new Error(`score failed: ${res.status} ${await res.text()}`);
   return res.json();

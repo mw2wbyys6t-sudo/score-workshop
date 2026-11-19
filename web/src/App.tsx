@@ -6,11 +6,12 @@ import ScoreWorkspace from "./components/ScoreWorkspace";
 import Waveform from "./components/Waveform";
 import Toolbar from "./components/Toolbar";
 import EditPanel from "./components/EditPanel";
+import FingeringPanel from "./components/FingeringPanel";
 import { fetchScore } from "./lib/api";
 import { decodeFile, computePeaks } from "./lib/waveform";
 import { playScore, playNote, stop, transportSeconds } from "./lib/player";
 import { shiftPitch, cycleDuration, deleteElement, editKey } from "./score/scoreEdit";
-import type { MusicalScore, BeatInfo } from "./types";
+import type { MusicalScore, BeatInfo, ElementFingering } from "./types";
 
 export type Instrument = "guitar" | "piano";
 export type Status = "idle" | "loading" | "ready" | "error";
@@ -34,6 +35,7 @@ export default function App() {
   const [future, setFuture] = useState<MusicalScore[]>([]);
   const [editedKeys, setEditedKeys] = useState<Set<string>>(new Set());
   const [file, setFile] = useState<File | null>(null);
+  const [fingering, setFingering] = useState<ElementFingering[]>([]);
 
   useEffect(() => () => stopPlayback(), []);
 
@@ -51,10 +53,11 @@ export default function App() {
     setStatus("loading");
     setErrorMsg("");
     try {
-      const res = await fetchScore(f);
+      const res = await fetchScore(f, { instrument });
       setFile(f);
       setScore(res.score);
       setBeat(res.beat);
+      setFingering(res.fingering);
       setHistory([]);
       setFuture([]);
       setEditedKeys(new Set());
@@ -73,15 +76,33 @@ export default function App() {
     if (!file) return;
     stopPlayback();
     try {
-      const res = await fetchScore(file, { beatsPerBar: bpb });
+      const res = await fetchScore(file, { beatsPerBar: bpb, instrument });
       setScore(res.score);
       setBeat(res.beat);
+      setFingering(res.fingering);
       setHistory([]);
       setFuture([]);
       setEditedKeys(new Set());
       setSel(null);
     } catch (e) {
       setErrorMsg("meter: " + (e instanceof Error ? e.message : String(e)));
+    }
+  }
+
+  async function changeInstrument(i: Instrument) {
+    setInstrument(i);
+    if (!file) return;
+    try {
+      const res = await fetchScore(file, { instrument: i, beatsPerBar: score?.time_sig.beats });
+      setScore(res.score);
+      setBeat(res.beat);
+      setFingering(res.fingering);
+      setHistory([]);
+      setFuture([]);
+      setEditedKeys(new Set());
+      setSel(null);
+    } catch (e) {
+      setErrorMsg("instrument: " + (e instanceof Error ? e.message : String(e)));
     }
   }
 
@@ -143,24 +164,28 @@ export default function App() {
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "42% 58%", gap: 16, padding: 16, minHeight: 0 }}>
         <InstrumentStage
           instrument={instrument}
-          onInstrumentChange={setInstrument}
+          onInstrumentChange={changeInstrument}
           activeNotes={activeNotes}
           onPick={handlePick}
+          fingering={fingering}
         />
         <ScoreWorkspace score={score} onSelect={(m, e) => setSel({ m, e })} selected={sel} editedKeys={editedKeys} />
       </div>
-      <div style={{ padding: "0 16px 8px" }}>
-        <EditPanel
-          sel={sel}
-          score={score}
-          onShift={doShift}
-          onCycle={doCycle}
-          onDelete={doDelete}
-          onUndo={undo}
-          onRedo={redo}
-          canUndo={history.length > 0}
-          canRedo={future.length > 0}
-        />
+      <div style={{ padding: "0 16px 8px", display: "flex", gap: 12 }}>
+        <div style={{ flex: 1 }}>
+          <EditPanel
+            sel={sel}
+            score={score}
+            onShift={doShift}
+            onCycle={doCycle}
+            onDelete={doDelete}
+            onUndo={undo}
+            onRedo={redo}
+            canUndo={history.length > 0}
+            canRedo={future.length > 0}
+          />
+        </div>
+        <FingeringPanel fingering={fingering} sel={sel} instrument={instrument} />
       </div>
       <div style={{ padding: "0 16px 16px" }}>
         <Waveform peaks={peaks} duration={duration} beat={beat} playhead={playhead} />

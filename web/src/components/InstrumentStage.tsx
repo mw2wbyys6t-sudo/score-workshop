@@ -2,6 +2,7 @@ import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { C } from "../theme";
 import type { Instrument } from "../App";
+import type { ElementFingering } from "../types";
 import Fretboard from "../three/Fretboard";
 import Keyboard from "../three/Keyboard";
 
@@ -10,9 +11,10 @@ interface Props {
   onInstrumentChange: (i: Instrument) => void;
   activeNotes: number[];
   onPick: (midi: number) => void;
+  fingering: ElementFingering[];
 }
 
-export default function InstrumentStage({ instrument, onInstrumentChange, activeNotes, onPick }: Props) {
+export default function InstrumentStage({ instrument, onInstrumentChange, activeNotes, onPick, fingering }: Props) {
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", padding: 14, minHeight: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
@@ -54,14 +56,14 @@ export default function InstrumentStage({ instrument, onInstrumentChange, active
           <Canvas camera={{ position: [5, 9, 5.5], fov: 40 }}>
             <ambientLight intensity={0.9} />
             <directionalLight position={[5, 10, 5]} intensity={1.2} />
-            <Fretboard activeNotes={activeNotes} onPick={onPick} />
+            <Fretboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} />
             <OrbitControls target={[5, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.1} />
           </Canvas>
         ) : (
           <Canvas camera={{ position: [0, 7, 6], fov: 40 }}>
             <ambientLight intensity={0.9} />
             <directionalLight position={[0, 10, 5]} intensity={1.2} />
-            <Keyboard activeNotes={activeNotes} onPick={onPick} />
+            <Keyboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} />
             <OrbitControls target={[0, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.1} />
           </Canvas>
         )}
