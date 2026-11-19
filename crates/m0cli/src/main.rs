@@ -11,13 +11,17 @@ fn main() {
             let merge_ms: f64 = args
                 .get(3)
                 .and_then(|s| s.parse().ok())
-                .unwrap_or(50.0);
-            match m0cli::transcribe::transcribe_wav(path, amp, merge_ms) {
+                .unwrap_or(30.0);
+            let params = score_core::TranscribeParams {
+                amp_threshold: amp,
+                merge_gap_ms: merge_ms,
+            };
+            match m0cli::transcribe::transcribe_wav(path, &params) {
                 Ok(notes) => {
                     for n in &notes {
                         println!(
                             "{{\"onset\":{:.4},\"offset\":{:.4},\"midi\":{},\"amplitude\":{:.4}}}",
-                            n.start_s, n.end_s, n.pitch, n.amplitude
+                            n.onset, n.offset, n.midi, n.amplitude
                         );
                     }
                     eprintln!("NOTE_COUNT {}", notes.len());

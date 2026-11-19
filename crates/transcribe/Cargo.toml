@@ -1,0 +1,9 @@
+[package]
+name = "score-transcribe"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+score-core = { path = "../core" }
+basic-pitch-rs = "0.2.0"
+hound = "3.5"
