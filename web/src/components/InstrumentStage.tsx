@@ -1,5 +1,8 @@
+import { Canvas } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
 import { C } from "../theme";
 import type { Instrument } from "../App";
+import Fretboard from "../three/Fretboard";
 
 interface Props {
   instrument: Instrument;
@@ -8,7 +11,7 @@ interface Props {
   onPick: (midi: number) => void;
 }
 
-export default function InstrumentStage({ instrument, onInstrumentChange }: Props) {
+export default function InstrumentStage({ instrument, onInstrumentChange, activeNotes, onPick }: Props) {
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", padding: 14, minHeight: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
@@ -40,16 +43,27 @@ export default function InstrumentStage({ instrument, onInstrumentChange }: Prop
           flex: 1,
           minHeight: 320,
           borderRadius: 14,
-          border: `1.5px dashed ${C.line}`,
+          border: `1.5px solid ${C.line}`,
           background: "linear-gradient(180deg,#FFFFFF 0%,#F4F6FC 100%)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: C.ink3,
-          fontSize: 13,
+          position: "relative",
+          overflow: "hidden",
         }}
       >
-        3D {instrument === "guitar" ? "指板" : "键盘"}（Task 2/3 渲染）
+        {instrument === "guitar" ? (
+          <Canvas camera={{ position: [5, 9, 5.5], fov: 40 }}>
+            <ambientLight intensity={0.9} />
+            <directionalLight position={[5, 10, 5]} intensity={1.2} />
+            <Fretboard activeNotes={activeNotes} onPick={onPick} />
+            <OrbitControls target={[5, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.1} />
+          </Canvas>
+        ) : (
+          <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: C.ink3, fontSize: 13 }}>
+            3D 键盘（Task 3 渲染）
+          </div>
+        )}
+      </div>
+      <div style={{ marginTop: 8, fontSize: 11, color: C.ink3 }}>
+        点击弦/键发声 · 拖动旋转视角
       </div>
     </div>
   );
