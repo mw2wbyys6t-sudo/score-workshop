@@ -8,7 +8,7 @@ import Toolbar from "./components/Toolbar";
 import EditPanel from "./components/EditPanel";
 import FingeringPanel from "./components/FingeringPanel";
 import { fetchScore } from "./lib/api";
-import { decodeFile, computePeaks } from "./lib/waveform";
+import { decodeToMonoWav, computePeaks } from "./lib/waveform";
 import { playScore, playNote, stop, transportSeconds } from "./lib/player";
 import { shiftPitch, cycleDuration, deleteElement, editKey } from "./score/scoreEdit";
 import type { MusicalScore, BeatInfo, ElementFingering } from "./types";
@@ -53,8 +53,19 @@ export default function App() {
     setStatus("loading");
     setErrorMsg("");
     try {
-      const res = await fetchScore(f, { instrument });
-      setFile(f);
+      // 浏览器先解码成 WAV 再上传：后端只收 WAV，规避格式缺口；
+      // 加密/不支持格式浏览器解不了 → 明确提示转码。
+      let decoded;
+      try {
+        decoded = await decodeToMonoWav(f);
+      } catch {
+        setStatus("error");
+        setErrorMsg("无法解码该音频（可能是 QQ 音乐加密格式）。请先转成普通 MP3/WAV/FLAC 再上传。");
+        return;
+      }
+      const wavFile = new File([decoded.wav], "audio.wav", { type: "audio/wav" });
+      const res = await fetchScore(wavFile, { instrument });
+      setFile(wavFile);
       setScore(res.score);
       setBeat(res.beat);
       setFingering(res.fingering);
@@ -62,9 +73,8 @@ export default function App() {
       setFuture([]);
       setEditedKeys(new Set());
       setSel(null);
-      const { samples, duration } = await decodeFile(f);
-      setPeaks(computePeaks(samples, 240));
-      setDuration(duration);
+      setPeaks(computePeaks(decoded.samples, 240));
+      setDuration(decoded.duration);
       setStatus("ready");
     } catch (e) {
       setStatus("error");
