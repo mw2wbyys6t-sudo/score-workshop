@@ -80,3 +80,18 @@ pub struct MusicalScore {
     pub meter_source: String,
     pub parts: Vec<Part>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct NoteFingering {
+    pub midi: u8,
+    pub string: Option<u8>,
+    pub fret: Option<u8>,
+    pub finger: u8,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ElementFingering {
+    pub notes: Vec<NoteFingering>,
+}
