@@ -57,6 +57,38 @@ async fn score_endpoint_returns_measures_and_xml() {
     assert!(xml.contains("<score-partwise"));
     musicxml::read_score_data_partwise(xml.as_bytes().to_vec())
         .expect("API 输出的 MusicXML 应可解析");
+    // 默认 guitar 指法：非空，含弦/品/指
+    let fing = v["fingering"].as_array().unwrap();
+    assert!(!fing.is_empty());
+    let first_note = &fing[0]["notes"][0];
+    assert!(first_note["string"].as_u64().unwrap() >= 1);
+    assert!(first_note["finger"].as_u64().unwrap() >= 1);
+}
+
+#[tokio::test]
+async fn score_endpoint_piano_fingering() {
+    let app = score_api::app(&models_dir());
+    let wav = std::fs::read(fixture("beat.wav")).unwrap();
+    let body = multipart(&[("instrument", "piano")], Some(("audio", "beat.wav", &wav)));
+    let req = Request::builder()
+        .method("POST")
+        .uri("/api/score")
+        .header("content-type", "multipart/form-data; boundary=XBOUNDARY")
+        .body(Body::from(body))
+        .unwrap();
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), 200);
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let fing = v["fingering"].as_array().unwrap();
+    assert!(!fing.is_empty());
+    for el in fing {
+        for n in el["notes"].as_array().unwrap() {
+            let f = n["finger"].as_u64().unwrap();
+            assert!((1..=5).contains(&f), "piano finger 1-5");
+            assert!(n["string"].is_null(), "piano 无弦");
+        }
+    }
 }
 
 #[tokio::test]

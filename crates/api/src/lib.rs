@@ -122,6 +122,7 @@ struct ScoreResponse {
     score: score_core::MusicalScore,
     musicxml: Option<String>,
     beat: Option<score_core::BeatInfo>,
+    fingering: Vec<score_core::ElementFingering>,
 }
 
 async fn score_handler(
@@ -133,6 +134,7 @@ async fn score_handler(
     let mut beats_per_bar: Option<u32> = None;
     let mut subdivision: u32 = 4;
     let mut want_xml = false;
+    let mut instrument = String::from("guitar");
     while let Some(field) = multipart.next_field().await? {
         let name = field.name().unwrap_or("").to_string();
         match name.as_str() {
@@ -162,6 +164,12 @@ async fn score_handler(
             "format" => {
                 if field.text().await? == "musicxml" {
                     want_xml = true;
+                }
+            }
+            "instrument" => {
+                let v = field.text().await?;
+                if v == "piano" || v == "guitar" {
+                    instrument = v;
                 }
             }
             _ => {}
@@ -213,5 +221,15 @@ async fn score_handler(
     } else {
         None
     };
-    Ok(Json(ScoreResponse { score, musicxml, beat }))
+    let elems: Vec<Vec<u8>> = score.parts[0]
+        .measures
+        .iter()
+        .flat_map(|m| m.elements.iter().map(|e| if e.is_rest { Vec::new() } else { e.pitches.clone() }))
+        .collect();
+    let fingering = if instrument == "piano" {
+        score_fingering::piano_score(&elems)
+    } else {
+        score_fingering::guitar_score(&elems)
+    };
+    Ok(Json(ScoreResponse { score, musicxml, beat, fingering }))
 }

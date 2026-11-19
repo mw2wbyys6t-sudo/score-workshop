@@ -8,6 +8,7 @@ score-core = { path = "../core" }
 score-transcribe = { path = "../transcribe" }
 score-beat = { path = "../beat" }
 score-quantize = { path = "../quantize" }
+score-fingering = { path = "../fingering" }
 axum = { version = "0.8", features = ["multipart", "json", "tokio"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
 serde = { version = "1", features = ["derive"] }
