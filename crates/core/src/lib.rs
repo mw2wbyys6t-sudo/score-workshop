@@ -40,3 +40,43 @@ pub struct TranscriptionResult {
     pub beat: Option<BeatInfo>,
     pub params: TranscribeParams,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TimeSig { pub beats: u32, pub beat_type: u32 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Tuplet { pub actual: u32, pub normal: u32, pub start: bool, pub stop: bool }
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ScoreElement {
+    pub pitches: Vec<u8>,
+    pub duration_divisions: u32,
+    pub note_type: String,
+    pub dots: u32,
+    pub is_rest: bool,
+    pub tie_start: bool,
+    pub tie_stop: bool,
+    pub chord: bool,
+    pub tuplet: Option<Tuplet>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Measure { pub number: u32, pub elements: Vec<ScoreElement> }
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Part { pub id: String, pub name: String, pub measures: Vec<Measure> }
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MusicalScore {
+    pub time_sig: TimeSig,
+    pub key_fifths: i32,
+    pub divisions: u32,
+    pub meter_source: String,
+    pub parts: Vec<Part>,
+}
