@@ -7,11 +7,12 @@ interface Props {
   errorMsg: string;
   bpm: number | null;
   beatsPerBar: number | null;
+  isPlaying: boolean;
   onUpload: (file: File) => void;
   onPlay: () => void;
 }
 
-export default function Toolbar({ status, errorMsg, bpm, beatsPerBar, onUpload, onPlay }: Props) {
+export default function Toolbar({ status, errorMsg, bpm, beatsPerBar, isPlaying, onUpload, onPlay }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const btn = (label: string, primary = false, onClick?: () => void, disabled = false) => (
     <button
@@ -53,7 +54,7 @@ export default function Toolbar({ status, errorMsg, bpm, beatsPerBar, onUpload, 
           e.target.value = "";
         }}
       />
-      {btn("▶ 播放", true, onPlay, status !== "ready")}
+      {btn(isPlaying ? "⏸ 停止" : "▶ 播放", true, onPlay, status !== "ready")}
       {btn("● 录音")}
       {btn(status === "loading" ? "解析中…" : "上传音频", false, () => fileRef.current?.click(), status === "loading")}
       <div style={{ width: 1.5, height: 22, background: C.line }} />
