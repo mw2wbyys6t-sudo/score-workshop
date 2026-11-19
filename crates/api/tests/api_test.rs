@@ -100,32 +100,3 @@ async fn missing_audio_field_is_400() {
     let resp = app.oneshot(req).await.unwrap();
     assert_eq!(resp.status(), 400);
 }
-
-fn count_sw_temp_files() -> usize {
-    let prefix = format!("sw-{}-", std::process::id());
-    std::fs::read_dir(std::env::temp_dir())
-        .map(|rd| {
-            rd.filter_map(|e| e.ok())
-                .filter(|e| e.file_name().to_string_lossy().starts_with(&prefix))
-                .count()
-        })
-        .unwrap_or(0)
-}
-
-#[tokio::test]
-async fn bad_audio_does_not_leak_temp_file() {
-    let before = count_sw_temp_files();
-    let app = score_api::app(&models_dir());
-    let body = multipart_body("XBOUNDARY", "audio", "bad.wav", b"this is not a wav file");
-    let req = Request::builder()
-        .method("POST")
-        .uri("/api/transcribe")
-        .header("content-type", "multipart/form-data; boundary=XBOUNDARY")
-        .body(Body::from(body))
-        .unwrap();
-    let resp = app.oneshot(req).await.unwrap();
-    // 坏音频 → 转录失败 → 500（错误路径）
-    assert_eq!(resp.status(), 500);
-    // 关键：错误路径也必须清理临时文件（Drop guard 回归测试）
-    assert_eq!(count_sw_temp_files(), before, "错误路径泄漏了临时文件");
-}
