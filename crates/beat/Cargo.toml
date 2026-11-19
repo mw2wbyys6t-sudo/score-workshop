@@ -1,0 +1,9 @@
+[package]
+name = "score-beat"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+score-core = { path = "../core" }
+beat-this = { version = "1.1.0", default-features = false, features = ["decode", "serde"] }
+hound = "3.5"
