@@ -46,32 +46,72 @@ pub fn filter_and_merge(
     out
 }
 
+/// 解码任意 symphonia 支持格式（wav/mp3/flac/m4a/aac/ogg）→ 单声道 22050 Hz f32。
+/// 修复：原 hound 只读 WAV，QQ 音乐等 MP3/M4A 上传 500（no RIFF tag）。
+/// API 模式参照 beat-this（symphonia 0.6）。
 pub fn read_mono_22050(path: &str) -> Result<Vec<f32>, Box<dyn Error>> {
-    let mut reader = hound::WavReader::open(path)?;
-    let spec = reader.spec();
-    let channels = usize::from(spec.channels);
-    let interleaved: Vec<f32> = match spec.sample_format {
-        hound::SampleFormat::Float => reader.samples::<f32>().collect::<Result<_, _>>()?,
-        hound::SampleFormat::Int => {
-            let scale = 1.0 / f64::from(1_u32 << (spec.bits_per_sample - 1));
-            reader
-                .samples::<i32>()
-                .map(|s| s.map(|s| (f64::from(s) * scale) as f32))
-                .collect::<Result<_, _>>()?
+    use symphonia::core::codecs::audio::AudioDecoderOptions;
+    use symphonia::core::formats::probe::Hint;
+    use symphonia::core::formats::{FormatOptions, TrackType};
+    use symphonia::core::io::MediaSourceStream;
+    use symphonia::core::meta::MetadataOptions;
+
+    let p = std::path::Path::new(path);
+    let src = std::fs::File::open(p)?;
+    let mss = MediaSourceStream::new(Box::new(src), Default::default());
+    let mut hint = Hint::new();
+    if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
+        hint.with_extension(ext);
+    }
+    let mut format = symphonia::default::get_probe().probe(
+        &hint,
+        mss,
+        FormatOptions::default(),
+        MetadataOptions::default(),
+    )?;
+    let track = format
+        .first_track_known_codec(TrackType::Audio)
+        .ok_or("no supported audio track")?;
+    let track_id = track.id;
+    let codec_params = track
+        .codec_params
+        .as_ref()
+        .and_then(|cp| cp.audio())
+        .ok_or("audio track missing codec params")?;
+    let mut decoder = symphonia::default::get_codecs()
+        .make_audio_decoder(codec_params, &AudioDecoderOptions::default())?;
+
+    let mut interleaved: Vec<f32> = Vec::new();
+    let mut scratch: Vec<f32> = Vec::new();
+    let mut source_sr = 0u32;
+    let mut channels = 0usize;
+    while let Some(packet) = format.next_packet()? {
+        if packet.track_id != track_id {
+            continue;
         }
-    };
-    let mono: Vec<f32> = if channels == 1 {
+        if let Ok(decoded) = decoder.decode(&packet) {
+            let spec = decoded.spec();
+            source_sr = spec.rate();
+            channels = spec.channels().count();
+            decoded.copy_to_vec_interleaved(&mut scratch);
+            interleaved.extend_from_slice(&scratch);
+        }
+    }
+    if source_sr == 0 || interleaved.is_empty() {
+        return Err("decoded 0 samples".into());
+    }
+    let mono: Vec<f32> = if channels <= 1 {
         interleaved
     } else {
         interleaved
-            .chunks_exact(channels)
+            .chunks(channels)
             .map(|f| f.iter().sum::<f32>() / channels as f32)
             .collect()
     };
-    if spec.sample_rate == AUDIO_SAMPLE_RATE {
+    if source_sr == AUDIO_SAMPLE_RATE {
         return Ok(mono);
     }
-    let ratio = AUDIO_SAMPLE_RATE as f64 / spec.sample_rate as f64;
+    let ratio = AUDIO_SAMPLE_RATE as f64 / source_sr as f64;
     let out_len = (mono.len() as f64 * ratio).ceil() as usize;
     Ok((0..out_len)
         .map(|i| {
