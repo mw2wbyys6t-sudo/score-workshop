@@ -3,6 +3,7 @@ import { OrbitControls } from "@react-three/drei";
 import { C } from "../theme";
 import type { Instrument } from "../App";
 import Fretboard from "../three/Fretboard";
+import Keyboard from "../three/Keyboard";
 
 interface Props {
   instrument: Instrument;
@@ -57,9 +58,12 @@ export default function InstrumentStage({ instrument, onInstrumentChange, active
             <OrbitControls target={[5, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.1} />
           </Canvas>
         ) : (
-          <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: C.ink3, fontSize: 13 }}>
-            3D 键盘（Task 3 渲染）
-          </div>
+          <Canvas camera={{ position: [0, 7, 6], fov: 40 }}>
+            <ambientLight intensity={0.9} />
+            <directionalLight position={[0, 10, 5]} intensity={1.2} />
+            <Keyboard activeNotes={activeNotes} onPick={onPick} />
+            <OrbitControls target={[0, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.1} />
+          </Canvas>
         )}
       </div>
       <div style={{ marginTop: 8, fontSize: 11, color: C.ink3 }}>
