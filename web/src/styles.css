@@ -1,0 +1,44 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: #fbfbfd;
+  color: #2b2d42;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.card {
+  background: #ffffff;
+  border: 1.5px solid #e4e6f0;
+  border-radius: 18px;
+  box-shadow: 0 3px 0 rgba(43, 45, 66, 0.06), 0 16px 40px rgba(43, 45, 66, 0.08);
+}
+
+.pill {
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #e4e6f0;
+  border-radius: 999px;
+}
