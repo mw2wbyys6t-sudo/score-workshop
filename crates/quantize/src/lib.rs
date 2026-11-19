@@ -1,5 +1,5 @@
 pub mod grid;
-// pub mod layout;   // Task 3
+pub mod layout;
 // pub mod musicxml; // Task 4
 
 use score_core::NoteEvent;
