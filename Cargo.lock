@@ -1388,6 +1388,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "score-fingering"
+version = "0.1.0"
+dependencies = [
+ "score-core",
+]
+
+[[package]]
 name = "score-quantize"
 version = "0.1.0"
 dependencies = [
