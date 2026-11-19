@@ -1,0 +1,10 @@
+export type { MusicalScore } from "./MusicalScore";
+export type { Measure } from "./Measure";
+export type { ScoreElement } from "./ScoreElement";
+export type { Part } from "./Part";
+export type { TimeSig } from "./TimeSig";
+export type { Tuplet } from "./Tuplet";
+export type { NoteEvent } from "./NoteEvent";
+export type { BeatInfo } from "./BeatInfo";
+export type { TranscribeParams } from "./TranscribeParams";
+export type { TranscriptionResult } from "./TranscriptionResult";

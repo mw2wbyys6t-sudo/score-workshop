@@ -1,12 +1,17 @@
 import { useState } from "react";
 import { C } from "../theme";
+import type { MusicalScore } from "../types";
+import StaffView from "../score/StaffView";
+import JianpuView from "../score/JianpuView";
+import { MOCK_SCORE } from "../score/mock";
 
 interface Props {
-  score: any;
+  score: MusicalScore | null;
 }
 
 export default function ScoreWorkspace({ score }: Props) {
   const [tab, setTab] = useState<"staff" | "jianpu">("staff");
+  const shown = score ?? MOCK_SCORE;
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", padding: 14, minHeight: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
@@ -30,7 +35,7 @@ export default function ScoreWorkspace({ score }: Props) {
           ))}
         </div>
         <div style={{ marginLeft: "auto", fontSize: 12, color: C.ink3 }}>
-          {score ? "已加载谱面" : "上传音频后显示"}
+          {score ? "已加载谱面" : "示例（上传音频后替换）"}
         </div>
       </div>
       <div
@@ -39,16 +44,12 @@ export default function ScoreWorkspace({ score }: Props) {
           minHeight: 280,
           borderRadius: 12,
           border: `1.5px solid ${C.line}`,
-          background: C.paper,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: C.ink3,
-          fontSize: 13,
+          background: C.surface,
+          padding: 12,
           overflow: "auto",
         }}
       >
-        {tab === "staff" ? "五线谱（Task 4 VexFlow）" : "简谱（Task 4 SVG）"}
+        {tab === "staff" ? <StaffView score={shown} /> : <JianpuView score={shown} />}
       </div>
     </div>
   );
