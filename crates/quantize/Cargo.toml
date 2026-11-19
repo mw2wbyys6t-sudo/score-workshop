@@ -1,0 +1,10 @@
+[package]
+name = "score-quantize"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+score-core = { path = "../core" }
+
+[dev-dependencies]
+musicxml = "1.1"
