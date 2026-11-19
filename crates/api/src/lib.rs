@@ -24,6 +24,7 @@ pub fn app(models_dir: &str) -> Router {
     Router::new()
         .route("/api/health", get(health))
         .route("/api/transcribe", post(transcribe_handler))
+        .route("/api/score", post(score_handler))
         .layer(DefaultBodyLimit::max(50 * 1024 * 1024))
         .with_state(state)
 }
@@ -114,4 +115,103 @@ impl Drop for TempWav {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.0);
     }
+}
+
+#[derive(serde::Serialize)]
+struct ScoreResponse {
+    score: score_core::MusicalScore,
+    musicxml: Option<String>,
+    beat: Option<score_core::BeatInfo>,
+}
+
+async fn score_handler(
+    State(state): State<AppState>,
+    mut multipart: Multipart,
+) -> Result<Json<ScoreResponse>, ApiError> {
+    let mut audio_bytes: Option<bytes::Bytes> = None;
+    let mut params = TranscribeParams::default();
+    let mut beats_per_bar: Option<u32> = None;
+    let mut subdivision: u32 = 4;
+    let mut want_xml = false;
+    while let Some(field) = multipart.next_field().await? {
+        let name = field.name().unwrap_or("").to_string();
+        match name.as_str() {
+            "audio" => audio_bytes = Some(field.bytes().await?),
+            "amp" => {
+                if let Ok(v) = field.text().await?.parse::<f32>() {
+                    params.amp_threshold = v;
+                }
+            }
+            "merge_ms" => {
+                if let Ok(v) = field.text().await?.parse::<f64>() {
+                    params.merge_gap_ms = v;
+                }
+            }
+            "beats_per_bar" => {
+                if let Ok(v) = field.text().await?.parse::<u32>() {
+                    beats_per_bar = Some(v);
+                }
+            }
+            "subdivision" => {
+                if let Ok(v) = field.text().await?.parse::<u32>() {
+                    if [3, 4, 6, 12].contains(&v) {
+                        subdivision = v;
+                    }
+                }
+            }
+            "format" => {
+                if field.text().await? == "musicxml" {
+                    want_xml = true;
+                }
+            }
+            _ => {}
+        }
+    }
+    let bytes = audio_bytes.ok_or(ApiError(StatusCode::BAD_REQUEST, "missing 'audio' field".into()))?;
+    let tmp = TempWav(std::env::temp_dir().join(format!(
+        "sw-score-{}-{}.wav",
+        std::process::id(),
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+    )));
+    std::fs::write(&tmp.0, &bytes)?;
+    let path = tmp
+        .0
+        .to_str()
+        .ok_or(ApiError(StatusCode::INTERNAL_SERVER_ERROR, "temp path not utf-8".into()))?;
+
+    let notes = score_transcribe::transcribe_wav(path, &params)?;
+    let beat = if state.models_available {
+        Some(score_beat::beats_wav(path, &state.mel_model, &state.beat_model)?)
+    } else {
+        None
+    };
+
+    // meter：用户传入优先（M0 揭示自动推断弱）；否则推断值；再否则默认 4
+    let (bpb, meter_source) = match beats_per_bar {
+        Some(v) => (v.max(1), "user"),
+        None => match &beat {
+            Some(b) if b.beats_per_bar >= 1 => (b.beats_per_bar, "inferred"),
+            _ => (4, "default"),
+        },
+    };
+    let beats_vec: Vec<f32> = beat.as_ref().map(|b| b.beats.clone()).unwrap_or_default();
+    let score = if beats_vec.len() >= 2 {
+        let q = score_quantize::quantize(&notes, &beats_vec, subdivision);
+        score_quantize::layout::layout(&q, bpb, meter_source)
+    } else {
+        // 无拍点：用 BPM 估计构造均匀网格（fallback）
+        let bpm = beat.as_ref().map(|b| b.bpm).filter(|x| *x > 0.0).unwrap_or(120.0);
+        let spb = 60.0 / bpm as f64;
+        let max_t = notes.iter().map(|n| n.offset).fold(0.0f64, f64::max);
+        let n_beats = (max_t / spb).ceil() as usize + 2;
+        let grid: Vec<f32> = (0..n_beats).map(|i| (i as f64 * spb) as f32).collect();
+        let q = score_quantize::quantize(&notes, &grid, subdivision);
+        score_quantize::layout::layout(&q, bpb, meter_source)
+    };
+    let musicxml = if want_xml {
+        Some(score_quantize::musicxml::to_musicxml(&score))
+    } else {
+        None
+    };
+    Ok(Json(ScoreResponse { score, musicxml, beat }))
 }

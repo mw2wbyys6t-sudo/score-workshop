@@ -1,0 +1,81 @@
+use axum::{body::Body, http::Request};
+use tower::ServiceExt;
+
+fn fixture(name: &str) -> String {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../m0cli/tests/fixtures")
+        .join(name)
+        .to_string_lossy()
+        .into_owned()
+}
+
+fn models_dir() -> String {
+    std::env::var("M0_BEAT_MODELS").unwrap_or_else(|_| "models".to_string())
+}
+
+fn multipart(fields: &[(&str, &str)], file: Option<(&str, &str, &[u8])>) -> Vec<u8> {
+    let b = "XBOUNDARY";
+    let mut out = Vec::new();
+    for (k, v) in fields {
+        out.extend_from_slice(
+            format!("--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").as_bytes(),
+        );
+    }
+    if let Some((name, fname, data)) = file {
+        out.extend_from_slice(
+            format!("--{b}\r\nContent-Disposition: form-data; name=\"{name}\"; filename=\"{fname}\"\r\nContent-Type: audio/wav\r\n\r\n").as_bytes(),
+        );
+        out.extend_from_slice(data);
+        out.extend_from_slice(b"\r\n");
+    }
+    out.extend_from_slice(format!("--{b}--\r\n").as_bytes());
+    out
+}
+
+#[tokio::test]
+async fn score_endpoint_returns_measures_and_xml() {
+    let app = score_api::app(&models_dir());
+    let wav = std::fs::read(fixture("beat.wav")).unwrap();
+    let body = multipart(
+        &[("beats_per_bar", "4"), ("format", "musicxml")],
+        Some(("audio", "beat.wav", &wav)),
+    );
+    let req = Request::builder()
+        .method("POST")
+        .uri("/api/score")
+        .header("content-type", "multipart/form-data; boundary=XBOUNDARY")
+        .body(Body::from(body))
+        .unwrap();
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), 200);
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(v["score"]["meter_source"], "user");
+    assert_eq!(v["score"]["time_sig"]["beats"], 4);
+    assert!(v["score"]["parts"][0]["measures"].as_array().unwrap().len() >= 1);
+    let xml = v["musicxml"].as_str().unwrap();
+    assert!(xml.contains("<score-partwise"));
+    musicxml::read_score_data_partwise(xml.as_bytes().to_vec())
+        .expect("API 输出的 MusicXML 应可解析");
+}
+
+#[tokio::test]
+async fn score_endpoint_meter_defaults_when_not_given() {
+    let app = score_api::app(&models_dir());
+    let wav = std::fs::read(fixture("beat.wav")).unwrap();
+    let body = multipart(&[], Some(("audio", "beat.wav", &wav)));
+    let req = Request::builder()
+        .method("POST")
+        .uri("/api/score")
+        .header("content-type", "multipart/form-data; boundary=XBOUNDARY")
+        .body(Body::from(body))
+        .unwrap();
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), 200);
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    // 未传 beats_per_bar → meter_source 为 inferred 或 default（非 user）
+    let src = v["score"]["meter_source"].as_str().unwrap();
+    assert!(src == "inferred" || src == "default", "meter_source={src}");
+    assert!(v["musicxml"].is_null(), "未请求 format=musicxml 时不应返回 XML");
+}

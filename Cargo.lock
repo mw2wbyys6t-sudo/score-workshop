@@ -1358,9 +1358,12 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "bytes",
+ "musicxml",
  "score-beat",
  "score-core",
+ "score-quantize",
  "score-transcribe",
+ "serde",
  "serde_json",
  "tokio",
  "tower",
