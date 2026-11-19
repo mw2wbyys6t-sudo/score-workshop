@@ -1,0 +1,34 @@
+import type { MusicalScore, BeatInfo } from "../types";
+
+export interface ScoreResponse {
+  score: MusicalScore;
+  musicxml: string | null;
+  beat: BeatInfo | null;
+}
+
+export interface ScoreOpts {
+  beatsPerBar?: number;
+  subdivision?: number;
+  format?: string;
+  amp?: number;
+  mergeMs?: number;
+}
+
+export async function fetchScore(file: File, opts: ScoreOpts = {}): Promise<ScoreResponse> {
+  const fd = new FormData();
+  fd.append("audio", file);
+  if (opts.beatsPerBar) fd.append("beats_per_bar", String(opts.beatsPerBar));
+  if (opts.subdivision) fd.append("subdivision", String(opts.subdivision));
+  if (opts.format) fd.append("format", opts.format);
+  if (opts.amp !== undefined) fd.append("amp", String(opts.amp));
+  if (opts.mergeMs !== undefined) fd.append("merge_ms", String(opts.mergeMs));
+  const res = await fetch("/api/score", { method: "POST", body: fd });
+  if (!res.ok) throw new Error(`score failed: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+export async function fetchHealth(): Promise<{ status: string }> {
+  const res = await fetch("/api/health");
+  if (!res.ok) throw new Error(`health failed: ${res.status}`);
+  return res.json();
+}

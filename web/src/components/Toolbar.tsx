@@ -1,16 +1,31 @@
+import { useRef } from "react";
 import { C } from "../theme";
+import type { Status } from "../App";
 
-export default function Toolbar() {
-  const btn = (label: string, primary = false) => (
+interface Props {
+  status: Status;
+  errorMsg: string;
+  bpm: number | null;
+  beatsPerBar: number | null;
+  onUpload: (file: File) => void;
+  onPlay: () => void;
+}
+
+export default function Toolbar({ status, errorMsg, bpm, beatsPerBar, onUpload, onPlay }: Props) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const btn = (label: string, primary = false, onClick?: () => void, disabled = false) => (
     <button
+      onClick={onClick}
+      disabled={disabled}
       style={{
         background: primary ? C.primary : C.surface,
-        color: primary ? "#fff" : C.ink2,
+        color: disabled ? C.ink3 : primary ? "#fff" : C.ink2,
         border: `1.5px solid ${primary ? C.primary : C.line}`,
         borderRadius: 10,
         padding: "8px 14px",
         fontSize: 12,
         fontWeight: 700,
+        opacity: disabled ? 0.6 : 1,
       }}
     >
       {label}
@@ -27,14 +42,32 @@ export default function Toolbar() {
         borderTop: `1.5px solid ${C.line}`,
       }}
     >
-      {btn("▶ 播放", true)}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="audio/*"
+        style={{ display: "none" }}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onUpload(f);
+          e.target.value = "";
+        }}
+      />
+      {btn("▶ 播放", true, onPlay, status !== "ready")}
       {btn("● 录音")}
-      {btn("上传音频")}
+      {btn(status === "loading" ? "解析中…" : "上传音频", false, () => fileRef.current?.click(), status === "loading")}
       <div style={{ width: 1.5, height: 22, background: C.line }} />
-      <span style={{ fontSize: 12, color: C.ink2 }}>BPM —</span>
-      <span style={{ fontSize: 12, color: C.ink2 }}>拍号 —</span>
+      <span style={{ fontSize: 12, color: C.ink2 }}>
+        BPM <b style={{ color: C.ink }}>{bpm ? Math.round(bpm) : "—"}</b>
+      </span>
+      <span style={{ fontSize: 12, color: C.ink2 }}>
+        拍号 <b style={{ color: C.ink }}>{beatsPerBar ? `${beatsPerBar}/4` : "—"}</b>
+      </span>
+      {status === "error" && (
+        <span style={{ fontSize: 12, color: C.accent, marginLeft: 8 }}>{errorMsg}</span>
+      )}
       <div style={{ marginLeft: "auto", fontSize: 11, color: C.ink3 }}>
-        工具条（Task 5 接入上传/播放）
+        {status === "ready" ? "已解析 · 可播放/校对" : "上传音频开始转谱"}
       </div>
     </div>
   );
