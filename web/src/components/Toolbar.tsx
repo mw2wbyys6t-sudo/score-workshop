@@ -10,9 +10,10 @@ interface Props {
   isPlaying: boolean;
   onUpload: (file: File) => void;
   onPlay: () => void;
+  onMeterChange?: (beatsPerBar: number) => void;
 }
 
-export default function Toolbar({ status, errorMsg, bpm, beatsPerBar, isPlaying, onUpload, onPlay }: Props) {
+export default function Toolbar({ status, errorMsg, bpm, beatsPerBar, isPlaying, onUpload, onPlay, onMeterChange }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const btn = (label: string, primary = false, onClick?: () => void, disabled = false) => (
     <button
@@ -62,7 +63,30 @@ export default function Toolbar({ status, errorMsg, bpm, beatsPerBar, isPlaying,
         BPM <b style={{ color: C.ink }}>{bpm ? Math.round(bpm) : "—"}</b>
       </span>
       <span style={{ fontSize: 12, color: C.ink2 }}>
-        拍号 <b style={{ color: C.ink }}>{beatsPerBar ? `${beatsPerBar}/4` : "—"}</b>
+        拍号{" "}
+        <b style={{ color: C.ink }}>{beatsPerBar ? `${beatsPerBar}/4` : "—"}</b>
+        {onMeterChange && (
+          <input
+            type="number"
+            min={1}
+            max={12}
+            defaultValue={beatsPerBar ?? 4}
+            title="手动覆盖拍号（重跑量化）"
+            onChange={(e) => {
+              const v = parseInt(e.target.value, 10);
+              if (v >= 1 && v <= 12) onMeterChange(v);
+            }}
+            style={{
+              width: 44,
+              marginLeft: 6,
+              border: `1.5px solid ${C.line}`,
+              borderRadius: 6,
+              padding: "2px 4px",
+              fontSize: 12,
+              color: C.ink,
+            }}
+          />
+        )}
       </span>
       {status === "error" && (
         <span style={{ fontSize: 12, color: C.accent, marginLeft: 8 }}>{errorMsg}</span>

@@ -7,9 +7,12 @@ import { MOCK_SCORE } from "../score/mock";
 
 interface Props {
   score: MusicalScore | null;
+  onSelect?: (m: number, e: number) => void;
+  selected?: { m: number; e: number } | null;
+  editedKeys?: Set<string>;
 }
 
-export default function ScoreWorkspace({ score }: Props) {
+export default function ScoreWorkspace({ score, onSelect, selected, editedKeys }: Props) {
   const [tab, setTab] = useState<"staff" | "jianpu">("staff");
   const shown = score ?? MOCK_SCORE;
   return (
@@ -49,7 +52,7 @@ export default function ScoreWorkspace({ score }: Props) {
           overflow: "auto",
         }}
       >
-        {tab === "staff" ? <StaffView score={shown} /> : <JianpuView score={shown} />}
+        {tab === "staff" ? <StaffView score={shown} /> : <JianpuView score={shown} onSelect={onSelect} selected={selected} editedKeys={editedKeys} />}
       </div>
     </div>
   );
