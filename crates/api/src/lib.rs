@@ -82,16 +82,19 @@ async fn transcribe_handler(
         "missing 'audio' field".into(),
     ))?;
 
-    let tmp = std::env::temp_dir().join(format!(
+    let tmp = TempWav(std::env::temp_dir().join(format!(
         "sw-{}-{}.wav",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos()
-    ));
-    std::fs::write(&tmp, &bytes)?;
-    let path = tmp.to_str().unwrap();
+    )));
+    std::fs::write(&tmp.0, &bytes)?;
+    let path = tmp
+        .0
+        .to_str()
+        .ok_or(ApiError(StatusCode::INTERNAL_SERVER_ERROR, "temp path not utf-8".into()))?;
 
     let notes = score_transcribe::transcribe_wav(path, &params)?;
     let beat = if state.models_available {
@@ -99,7 +102,16 @@ async fn transcribe_handler(
     } else {
         None
     };
-    let _ = std::fs::remove_file(&tmp);
+    // tmp 在此 Drop（含上方任意 ? 提前返回路径）→ 临时文件必被清理
 
     Ok(Json(TranscriptionResult { notes, beat, params }))
+}
+
+/// 临时 WAV 守卫：无论 handler 成功还是经 `?` 提前返回，Drop 都删除文件，
+/// 避免坏音频请求在 temp 目录堆积（审查发现的错误路径泄漏）。
+struct TempWav(std::path::PathBuf);
+impl Drop for TempWav {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
 }
