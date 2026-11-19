@@ -67,11 +67,17 @@ pub fn layout(notes: &[QuantizedNote], beats_per_bar: u32, meter_source: &str) -
         pitches.dedup();
         segs.push(Seg { start: s, end: e, pitches });
     }
-    // 合并相邻同音高集合段
+    // 合并相邻同音高集合段，但**不跨过 note onset 边界**——
+    // onset 处是新触键（如重复音），合并会丢失重新发音（审查发现的阻断级 bug）。
+    let onsets: Vec<f64> = notes.iter().map(|n| n.onset_beat).collect();
+    let is_onset = |t: f64| onsets.iter().any(|o| (o - t).abs() < 1e-9);
     let mut merged: Vec<Seg> = Vec::new();
     for seg in segs {
         if let Some(last) = merged.last_mut() {
-            if last.pitches == seg.pitches && (seg.start - last.end).abs() < 1e-9 {
+            if last.pitches == seg.pitches
+                && (seg.start - last.end).abs() < 1e-9
+                && !is_onset(seg.start)
+            {
                 last.end = seg.end;
                 continue;
             }
@@ -234,11 +240,28 @@ mod tests {
 
     #[test]
     fn straight_duration_type() {
-        assert_eq!(duration_to_type(1.0).0, "quarter");
+        let (ty, dots, tup) = duration_to_type(1.0);
+        assert_eq!(ty, "quarter");
+        assert_eq!(dots, 0);
+        assert!(tup.is_none(), "dur=1.0 不应误判为三连音");
         assert_eq!(duration_to_type(1.5).0, "quarter");
         assert_eq!(duration_to_type(1.5).1, 1);
         assert_eq!(duration_to_type(0.75).0, "eighth");
         assert_eq!(duration_to_type(2.0).0, "half");
         assert_eq!(duration_to_type(4.0).0, "whole");
+    }
+
+    #[test]
+    fn repeated_notes_not_merged() {
+        // 两个重复四分 C4：必须保留为两个独立音（重新触键），不能并成一个二分音
+        let notes = vec![q(0.0, 1.0, 60), q(1.0, 1.0, 60)];
+        let score = layout(&notes, 4, "user");
+        let m = &score.parts[0].measures[0];
+        let pitched: Vec<&ScoreElement> = m.elements.iter().filter(|e| !e.is_rest).collect();
+        assert_eq!(pitched.len(), 2, "重复音应保留两个，实际 {}", pitched.len());
+        assert_eq!(pitched[0].duration_divisions, 12);
+        assert_eq!(pitched[1].duration_divisions, 12);
+        assert_eq!(pitched[0].note_type, "quarter");
+        assert!(!pitched[0].tie_start, "重复音之间不应有延音线");
     }
 }
