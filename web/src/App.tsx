@@ -7,6 +7,8 @@ import Waveform from "./components/Waveform";
 import Toolbar from "./components/Toolbar";
 import EditPanel from "./components/EditPanel";
 import FingeringPanel from "./components/FingeringPanel";
+import FollowPanel from "./components/FollowPanel";
+import { useFollow } from "./lib/useFollow";
 import { fetchScore } from "./lib/api";
 import { decodeToMonoWav, computePeaks } from "./lib/waveform";
 import { playScore, playNote, stop, transportSeconds } from "./lib/player";
@@ -36,6 +38,8 @@ export default function App() {
   const [editedKeys, setEditedKeys] = useState<Set<string>>(new Set());
   const [file, setFile] = useState<File | null>(null);
   const [fingering, setFingering] = useState<ElementFingering[]>([]);
+  const [followActive, setFollowActive] = useState(false);
+  const follow = useFollow(score, followActive);
 
   useEffect(() => () => stopPlayback(), []);
 
@@ -53,14 +57,18 @@ export default function App() {
     setStatus("loading");
     setErrorMsg("");
     try {
-      // 浏览器先解码成 WAV 再上传：后端只收 WAV，规避格式缺口；
-      // 加密/不支持格式浏览器解不了 → 明确提示转码。
       let decoded;
       try {
         decoded = await decodeToMonoWav(f);
-      } catch {
+      } catch (e) {
         setStatus("error");
-        setErrorMsg("无法解码该音频（可能是 QQ 音乐加密格式）。请先转成普通 MP3/WAV/FLAC 再上传。");
+        const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+        setErrorMsg(
+          `无法读取或处理“${f.name}”。原因尚未确定，可能是编码不受支持、文件受保护或损坏，也可能是浏览器处理失败。\n` +
+          "普通音频：请确认文件下载完整且能正常播放，尝试最新版 Chrome/Edge；仍失败时，将有权使用的无保护音频实际转码为 PCM WAV 后重试。\n" +
+          "QQ 音乐 QMC/MFLAC/MGG 等受保护格式：当前不支持解码或解密，请改用授权获取的无保护音频。仅修改文件后缀无效。\n" +
+          `技术信息：${detail}`
+        );
         return;
       }
       const wavFile = new File([decoded.wav], "audio.wav", { type: "audio/wav" });
@@ -168,6 +176,13 @@ export default function App() {
     playNote(midi);
   }
 
+  function toggleFollow() {
+    if (!followActive) stopPlayback();
+    setFollowActive((a) => !a);
+  }
+  const displayNotes = followActive && follow.current ? [follow.current.midi] : activeNotes;
+  const displaySel = followActive && follow.current ? { m: follow.current.measure, e: follow.current.element } : sel;
+
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column", background: C.paper }}>
       <Header />
@@ -175,11 +190,11 @@ export default function App() {
         <InstrumentStage
           instrument={instrument}
           onInstrumentChange={changeInstrument}
-          activeNotes={activeNotes}
+          activeNotes={displayNotes}
           onPick={handlePick}
           fingering={fingering}
         />
-        <ScoreWorkspace score={score} onSelect={(m, e) => setSel({ m, e })} selected={sel} editedKeys={editedKeys} />
+        <ScoreWorkspace score={score} onSelect={(m, e) => setSel({ m, e })} selected={displaySel} editedKeys={editedKeys} />
       </div>
       <div style={{ padding: "0 16px 8px", display: "flex", gap: 12 }}>
         <div style={{ flex: 1 }}>
@@ -196,6 +211,18 @@ export default function App() {
           />
         </div>
         <FingeringPanel fingering={fingering} sel={sel} instrument={instrument} />
+        <div style={{ width: 300 }}>
+          <FollowPanel
+            active={followActive}
+            onToggle={toggleFollow}
+            disabled={!score}
+            state={follow.state}
+            targets={follow.targets}
+            current={follow.current}
+            error={follow.error}
+            listening={follow.listening}
+          />
+        </div>
       </div>
       <div style={{ padding: "0 16px 16px" }}>
         <Waveform peaks={peaks} duration={duration} beat={beat} playhead={playhead} />
