@@ -4,7 +4,7 @@ export interface ScoreResponse {
   score: MusicalScore;
   musicxml: string | null;
   beat: BeatInfo | null;
-  fingering: ElementFingering[];
+  fingering: ElementFingering[][];
 }
 
 export interface ScoreOpts {

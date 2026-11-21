@@ -2,11 +2,17 @@ import type { MusicalScore } from "../types";
 
 export const DURATIONS = [3, 6, 9, 12, 18, 24, 36, 48];
 
+export interface Sel {
+  p: number;
+  m: number;
+  e: number;
+}
+
 export function cloneScore(s: MusicalScore): MusicalScore {
   return JSON.parse(JSON.stringify(s));
 }
-export function editKey(m: number, e: number): string {
-  return `${m}:${e}`;
+export function editKey(p: number, m: number, e: number): string {
+  return `${p}:${m}:${e}`;
 }
 export function divToType(div: number): { note_type: string; dots: number } {
   switch (div) {
@@ -28,18 +34,18 @@ export function divToType(div: number): { note_type: string; dots: number } {
       return { note_type: "whole", dots: 0 };
   }
 }
-function el(s: MusicalScore, m: number, e: number) {
-  return s.parts[0].measures[m].elements[e];
+function el(s: MusicalScore, p: number, m: number, e: number) {
+  return s.parts[p].measures[m].elements[e];
 }
-export function shiftPitch(s: MusicalScore, m: number, e: number, delta: number): MusicalScore {
+export function shiftPitch(s: MusicalScore, p: number, m: number, e: number, delta: number): MusicalScore {
   const c = cloneScore(s);
-  const t = el(c, m, e);
-  t.pitches = t.pitches.map((p) => Math.min(108, Math.max(21, p + delta)));
+  const t = el(c, p, m, e);
+  t.pitches = t.pitches.map((x) => Math.min(108, Math.max(21, x + delta)));
   return c;
 }
-export function cycleDuration(s: MusicalScore, m: number, e: number): MusicalScore {
+export function cycleDuration(s: MusicalScore, p: number, m: number, e: number): MusicalScore {
   const c = cloneScore(s);
-  const t = el(c, m, e);
+  const t = el(c, p, m, e);
   const i = DURATIONS.indexOf(t.duration_divisions);
   const next = DURATIONS[(i + 1) % DURATIONS.length];
   t.duration_divisions = next;
@@ -48,8 +54,14 @@ export function cycleDuration(s: MusicalScore, m: number, e: number): MusicalSco
   t.dots = ty.dots;
   return c;
 }
-export function deleteElement(s: MusicalScore, m: number, e: number): MusicalScore {
+export function deleteElement(s: MusicalScore, p: number, m: number, e: number): MusicalScore {
   const c = cloneScore(s);
-  c.parts[0].measures[m].elements.splice(e, 1);
+  c.parts[p].measures[m].elements.splice(e, 1);
   return c;
+}
+/** 把 (p,m,e) 映射到该 Part 指法数组的扁平元素下标。 */
+export function flatElementIndex(s: MusicalScore, p: number, m: number, e: number): number {
+  let idx = 0;
+  for (let mi = 0; mi < m; mi++) idx += s.parts[p].measures[mi].elements.length;
+  return idx + e;
 }

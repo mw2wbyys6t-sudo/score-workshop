@@ -3,7 +3,7 @@ import type { MusicalScore } from "../types";
 import { midiToName } from "../lib/music";
 
 interface Props {
-  sel: { m: number; e: number } | null;
+  sel: { p: number; m: number; e: number } | null;
   score: MusicalScore | null;
   onShift: (d: number) => void;
   onCycle: () => void;
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export default function EditPanel({ sel, score, onShift, onCycle, onDelete, onUndo, onRedo, canUndo, canRedo }: Props) {
-  const el = sel && score ? score.parts[0]?.measures[sel.m]?.elements[sel.e] : null;
+  const el = sel && score ? score.parts[sel.p]?.measures[sel.m]?.elements[sel.e] : null;
   const btn = (label: string, onClick: () => void, disabled = false, color?: string) => (
     <button
       onClick={onClick}

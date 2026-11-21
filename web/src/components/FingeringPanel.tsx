@@ -1,16 +1,14 @@
 import { C } from "../theme";
-import type { ElementFingering } from "../types";
+import type { NoteFingering } from "../types";
 import type { Instrument } from "../App";
 import { midiToName } from "../lib/music";
 
 interface Props {
-  fingering: ElementFingering[];
-  sel: { m: number; e: number } | null;
+  notes: NoteFingering[];
   instrument: Instrument;
 }
 
-export default function FingeringPanel({ fingering, sel, instrument }: Props) {
-  const notes = sel && fingering[sel.m] ? fingering[sel.m].notes : [];
+export default function FingeringPanel({ notes, instrument }: Props) {
   return (
     <div
       style={{

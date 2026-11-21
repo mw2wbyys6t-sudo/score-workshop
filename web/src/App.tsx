@@ -12,7 +12,7 @@ import { useFollow } from "./lib/useFollow";
 import { fetchScore } from "./lib/api";
 import { decodeToMonoWav, computePeaks } from "./lib/waveform";
 import { playScore, playNote, stop, transportSeconds } from "./lib/player";
-import { shiftPitch, cycleDuration, deleteElement, editKey } from "./score/scoreEdit";
+import { shiftPitch, cycleDuration, deleteElement, editKey, flatElementIndex } from "./score/scoreEdit";
 import type { MusicalScore, BeatInfo, ElementFingering } from "./types";
 
 export type Instrument = "guitar" | "piano";
@@ -32,12 +32,12 @@ export default function App() {
   const timer = useRef<number | null>(null);
 
   // 编辑器状态
-  const [sel, setSel] = useState<{ m: number; e: number } | null>(null);
+  const [sel, setSel] = useState<{ p: number; m: number; e: number } | null>(null);
   const [history, setHistory] = useState<MusicalScore[]>([]);
   const [future, setFuture] = useState<MusicalScore[]>([]);
   const [editedKeys, setEditedKeys] = useState<Set<string>>(new Set());
   const [file, setFile] = useState<File | null>(null);
-  const [fingering, setFingering] = useState<ElementFingering[]>([]);
+  const [fingering, setFingering] = useState<ElementFingering[][]>([]);
   const [followActive, setFollowActive] = useState(false);
   const follow = useFollow(score, followActive);
 
@@ -145,11 +145,11 @@ export default function App() {
     setScore(nxt);
     setFuture((f) => f.slice(1));
   }
-  const doShift = (d: number) => sel && score && applyEdit(shiftPitch(score, sel.m, sel.e, d), editKey(sel.m, sel.e));
-  const doCycle = () => sel && score && applyEdit(cycleDuration(score, sel.m, sel.e), editKey(sel.m, sel.e));
+  const doShift = (d: number) => sel && score && applyEdit(shiftPitch(score, sel.p, sel.m, sel.e, d), editKey(sel.p, sel.m, sel.e));
+  const doCycle = () => sel && score && applyEdit(cycleDuration(score, sel.p, sel.m, sel.e), editKey(sel.p, sel.m, sel.e));
   const doDelete = () => {
     if (sel && score) {
-      applyEdit(deleteElement(score, sel.m, sel.e), editKey(sel.m, sel.e));
+      applyEdit(deleteElement(score, sel.p, sel.m, sel.e), editKey(sel.p, sel.m, sel.e));
       setSel(null);
     }
   };
@@ -181,7 +181,11 @@ export default function App() {
     setFollowActive((a) => !a);
   }
   const displayNotes = followActive && follow.current ? [follow.current.midi] : activeNotes;
-  const displaySel = followActive && follow.current ? { m: follow.current.measure, e: follow.current.element } : sel;
+  const displaySel = followActive && follow.current ? { p: 0, m: follow.current.measure, e: follow.current.element } : sel;
+  const selNotes =
+    sel && score && fingering[sel.p]
+      ? fingering[sel.p][flatElementIndex(score, sel.p, sel.m, sel.e)]?.notes ?? []
+      : [];
 
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column", background: C.paper }}>
@@ -192,9 +196,9 @@ export default function App() {
           onInstrumentChange={changeInstrument}
           activeNotes={displayNotes}
           onPick={handlePick}
-          fingering={fingering}
+          fingering={fingering.flat()}
         />
-        <ScoreWorkspace score={score} onSelect={(m, e) => setSel({ m, e })} selected={displaySel} editedKeys={editedKeys} />
+        <ScoreWorkspace score={score} onSelect={(p, m, e) => setSel({ p, m, e })} selected={displaySel} editedKeys={editedKeys} />
       </div>
       <div style={{ padding: "0 16px 8px", display: "flex", gap: 12 }}>
         <div style={{ flex: 1 }}>
@@ -210,7 +214,7 @@ export default function App() {
             canRedo={future.length > 0}
           />
         </div>
-        <FingeringPanel fingering={fingering} sel={sel} instrument={instrument} />
+        <FingeringPanel notes={selNotes} instrument={instrument} />
         <div style={{ width: 300 }}>
           <FollowPanel
             active={followActive}

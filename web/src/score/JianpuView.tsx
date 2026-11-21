@@ -5,17 +5,19 @@ import { C } from "../theme";
 
 interface Props {
   score: MusicalScore;
-  onSelect?: (m: number, e: number) => void;
-  selected?: { m: number; e: number } | null;
+  partIndex?: number;
+  onSelect?: (p: number, m: number, e: number) => void;
+  selected?: { p: number; m: number; e: number } | null;
   editedKeys?: Set<string>;
 }
 
 const CELL = 56;
 const ROW_H = 110;
 
-export default function JianpuView({ score, onSelect, selected, editedKeys }: Props) {
+export default function JianpuView({ score, partIndex = 0, onSelect, selected, editedKeys }: Props) {
   if (!score.parts.length) return null;
-  const measures = score.parts[0].measures;
+  const p = Math.min(partIndex, score.parts.length - 1);
+  const measures = score.parts[p].measures;
 
   let cells = 0;
   measures.forEach((m) => (cells += m.elements.length + 1));
@@ -28,6 +30,7 @@ export default function JianpuView({ score, onSelect, selected, editedKeys }: Pr
   out.push(
     <text key={key++} x={12} y={20} fontSize={13} fill={C.ink2}>
       1=C {score.time_sig.beats}/{score.time_sig.beat_type}
+      {score.parts.length > 1 ? ` · ${score.parts[p].name}` : ""}
     </text>
   );
 
@@ -35,8 +38,8 @@ export default function JianpuView({ score, onSelect, selected, editedKeys }: Pr
     m.elements.forEach((el, ei) => {
       const { under, dashes, dot } = durationLines(el.duration_divisions);
       const cy = 60;
-      const isSel = selected && selected.m === mi && selected.e === ei;
-      const isEdited = editedKeys?.has(editKey(mi, ei));
+      const isSel = selected && selected.p === p && selected.m === mi && selected.e === ei;
+      const isEdited = editedKeys?.has(editKey(p, mi, ei));
       const gx = x;
       const group: React.ReactNode[] = [];
       if (isSel) {
@@ -86,7 +89,7 @@ export default function JianpuView({ score, onSelect, selected, editedKeys }: Pr
       out.push(
         <g
           key={key++}
-          onClick={onSelect ? () => onSelect(mi, ei) : undefined}
+          onClick={onSelect ? () => onSelect(p, mi, ei) : undefined}
           style={{ cursor: onSelect ? "pointer" : "default" }}
         >
           {/* 透明命中区 */}

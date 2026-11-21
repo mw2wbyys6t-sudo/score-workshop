@@ -46,31 +46,39 @@ export default function StaffView({ score }: Props) {
     const div = ref.current;
     if (!div || !score.parts.length) return;
     div.replaceChildren();
-    const part = score.parts[0];
-    const measures = part.measures;
-    const widths = measures.map((m) => Math.max(140, m.elements.length * 70 + 60));
+    const numMeasures = Math.max(...score.parts.map((p) => p.measures.length));
+    const widths: number[] = [];
+    for (let mi = 0; mi < numMeasures; mi++) {
+      widths.push(Math.max(140, ...score.parts.map((p) => (p.measures[mi]?.elements.length ?? 0) * 70 + 60)));
+    }
     const total = widths.reduce((a, b) => a + b, 0) + 40;
-    const height = 160;
+    const rowH = 130;
+    const height = score.parts.length * rowH + 40;
     const renderer = new Renderer(div, Renderer.Backends.SVG);
     renderer.resize(total, height);
     const ctx = renderer.getContext();
     ctx.setFillStyle(C.ink);
     ctx.setStrokeStyle(C.ink);
 
-    let x = 10;
-    measures.forEach((m, mi) => {
-      const w = widths[mi];
-      const stave = new Stave(x, 40, w);
-      if (mi === 0) {
-        stave.addClef("treble").addTimeSignature(`${score.time_sig.beats}/${score.time_sig.beat_type}`);
+    score.parts.forEach((part, pi) => {
+      const y = 40 + pi * rowH;
+      const clef = score.parts.length > 1 && pi === 1 ? "bass" : "treble";
+      let x = 10;
+      for (let mi = 0; mi < numMeasures; mi++) {
+        const w = widths[mi];
+        const stave = new Stave(x, y, w);
+        if (mi === 0) stave.addClef(clef).addTimeSignature(`${score.time_sig.beats}/${score.time_sig.beat_type}`);
+        stave.setContext(ctx).draw();
+        const m = part.measures[mi];
+        if (m) {
+          const notes = m.elements.map(buildNote);
+          const voice = new Voice({ numBeats: score.time_sig.beats, beatValue: score.time_sig.beat_type });
+          voice.addTickables(notes);
+          new Formatter().joinVoices([voice]).format([voice], w - 30);
+          voice.draw(ctx, stave);
+        }
+        x += w;
       }
-      stave.setContext(ctx).draw();
-      const notes = m.elements.map(buildNote);
-      const voice = new Voice({ numBeats: score.time_sig.beats, beatValue: score.time_sig.beat_type });
-      voice.addTickables(notes);
-      new Formatter().joinVoices([voice]).format([voice], w - 30);
-      voice.draw(ctx, stave);
-      x += w;
     });
   }, [score]);
 

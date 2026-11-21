@@ -32,20 +32,29 @@ export async function playScore(
   stop();
   const s = ensureSynth();
   const secPerDiv = 60 / bpm / score.divisions;
-  let t = 0;
-  for (const m of score.parts[0]?.measures ?? []) {
-    for (const el of m.elements) {
-      const dur = el.duration_divisions * secPerDiv;
-      const at = t;
-      const pitches = el.is_rest ? [] : el.pitches;
-      Tone.Transport.scheduleOnce(() => {
-        if (pitches.length) s.triggerAttackRelease(pitches.map(midiToNote), dur * 0.95);
-        onNote(pitches);
-      }, at);
-      t += dur;
+  // 各 Part（双手/声部）独立时间轴，合并成事件表
+  const events: { at: number; dur: number; pitches: number[] }[] = [];
+  for (const part of score.parts) {
+    let t = 0;
+    for (const m of part.measures) {
+      for (const el of m.elements) {
+        const dur = el.duration_divisions * secPerDiv;
+        if (!el.is_rest && el.pitches.length) events.push({ at: t, dur, pitches: el.pitches });
+        t += dur;
+      }
     }
   }
-  Tone.Transport.scheduleOnce(() => onEnd(), t + 0.1);
+  const total = events.reduce((mx, e) => Math.max(mx, e.at + e.dur), 0);
+  for (const e of events) {
+    Tone.Transport.scheduleOnce(() => s.triggerAttackRelease(e.pitches.map(midiToNote), e.dur * 0.95), e.at);
+  }
+  // 高亮用合并边界：每个变化点计算当前发声音集合（双手同时高亮）
+  const bounds = [...new Set([0, ...events.map((e) => e.at), ...events.map((e) => e.at + e.dur)])].sort((a, b) => a - b);
+  for (const b of bounds) {
+    const active = [...new Set(events.filter((e) => e.at <= b + 1e-6 && e.at + e.dur > b + 1e-6).flatMap((e) => e.pitches))];
+    Tone.Transport.scheduleOnce(() => onNote(active), b);
+  }
+  Tone.Transport.scheduleOnce(() => onEnd(), total + 0.1);
   Tone.Transport.start();
 }
 
