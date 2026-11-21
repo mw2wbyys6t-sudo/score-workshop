@@ -9,4 +9,12 @@ export default defineConfig({
       "/api": { target: "http://127.0.0.1:8080", changeOrigin: true },
     },
   },
+  preview: {
+    port: 4173,
+    host: true,
+    allowedHosts: [".trycloudflare.com", "localhost", "127.0.0.1"],
+    proxy: {
+      "/api": { target: "http://127.0.0.1:8080", changeOrigin: true },
+    },
+  },
 });
