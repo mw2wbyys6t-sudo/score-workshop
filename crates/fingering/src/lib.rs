@@ -89,25 +89,87 @@ fn finger_for(fret: u8, position: u8) -> u8 {
     (1 + fret.saturating_sub(position)).min(4).max(1)
 }
 
+fn shape_cost(assign: &[Cand]) -> f64 {
+    let fretted: Vec<u8> = assign.iter().map(|c| c.fret).filter(|f| *f > 0).collect();
+    let (span, sum) = if fretted.is_empty() {
+        (0, 0)
+    } else {
+        let lo = *fretted.iter().min().unwrap();
+        let hi = *fretted.iter().max().unwrap();
+        (hi - lo, fretted.iter().map(|f| *f as u32).sum::<u32>())
+    };
+    // 跨度超过 4 品（一个把位）重罚；其次偏好低把位与开放弦
+    let span_pen = if span > 4 { (span - 4) as f64 * 100.0 } else { 0.0 };
+    span_pen + sum as f64 + assign.iter().filter(|c| c.fret > 0).count() as f64 * 0.5
+}
+
+/// 和弦指型：组合搜索（不同弦），最小化把位跨度+品数和，避免贪心产生的大跨度不可弹指型。
 fn chord(pitches: &[u8]) -> Vec<NoteFingering> {
-    let mut used = [false; 6];
-    let mut assign: Vec<(u8, Cand)> = Vec::new();
     let mut sorted: Vec<u8> = pitches.to_vec();
     sorted.sort_unstable();
-    for m in sorted {
-        let c = candidates(m)
-            .into_iter()
-            .filter(|c| !used[c.s])
-            .min_by_key(|c| c.fret)
-            .unwrap_or_else(|| fallback(m));
-        used[c.s] = true;
-        assign.push((m, c));
+    sorted.dedup();
+    let cols: Vec<Vec<Cand>> = sorted.iter().map(|m| candidates(*m)).collect();
+    let mut best: Option<Vec<Cand>> = None;
+    let mut best_cost = f64::INFINITY;
+    let mut used = [false; 6];
+    let mut cur: Vec<Cand> = Vec::new();
+
+    fn rec(
+        i: usize,
+        cols: &[Vec<Cand>],
+        used: &mut [bool; 6],
+        cur: &mut Vec<Cand>,
+        best: &mut Option<Vec<Cand>>,
+        best_cost: &mut f64,
+    ) {
+        if i == cols.len() {
+            let cost = shape_cost(cur);
+            if cost < *best_cost {
+                *best_cost = cost;
+                *best = Some(cur.clone());
+            }
+            return;
+        }
+        for c in &cols[i] {
+            if used[c.s] {
+                continue;
+            }
+            used[c.s] = true;
+            cur.push(*c);
+            rec(i + 1, cols, used, cur, best, best_cost);
+            cur.pop();
+            used[c.s] = false;
+        }
     }
-    let pos = assign.iter().map(|(_, c)| c.fret).min().unwrap_or(0);
-    assign
-        .into_iter()
+    rec(0, &cols, &mut used, &mut cur, &mut best, &mut best_cost);
+
+    let assign = best.unwrap_or_else(|| {
+        // 无不同弦解（音数>6 等）→ 贪心兜底
+        let mut used = [false; 6];
+        sorted
+            .iter()
+            .map(|m| {
+                let c = candidates(*m)
+                    .into_iter()
+                    .filter(|c| !used[c.s])
+                    .min_by_key(|c| c.fret)
+                    .unwrap_or_else(|| fallback(*m));
+                used[c.s] = true;
+                c
+            })
+            .collect()
+    });
+    let pos = assign
+        .iter()
+        .map(|c| c.fret)
+        .filter(|f| *f > 0)
+        .min()
+        .unwrap_or(0);
+    sorted
+        .iter()
+        .zip(assign.iter())
         .map(|(m, c)| NoteFingering {
-            midi: m,
+            midi: *m,
             string: Some(6 - c.s as u8),
             fret: Some(c.fret),
             finger: finger_for(c.fret, pos),
@@ -201,6 +263,24 @@ mod tests {
         s.sort();
         s.dedup();
         assert_eq!(s.len(), strings.len(), "和弦各音不同弦");
+    }
+
+    #[test]
+    fn chord_playable_span() {
+        // C 大三和弦：指型跨度应 <=4 品（一个把位），贪心旧版会跨 12 品
+        let f = guitar_score(&[vec![60, 64, 67]]);
+        let frets: Vec<u8> = f[0].notes.iter().map(|n| n.fret.unwrap()).filter(|f| *f > 0).collect();
+        let span = frets.iter().max().unwrap() - frets.iter().min().unwrap();
+        assert!(span <= 4, "和弦跨度 {span} 应 <=4");
+    }
+
+    #[test]
+    fn chord_open_string_preferred_when_compact() {
+        // Em 开放把位 022000：[40,47,52,55,59,64] → 品 [0,2,2,0,0,0]
+        let f = guitar_score(&[vec![40, 47, 52, 55, 59, 64]]);
+        let mut frets: Vec<u8> = f[0].notes.iter().map(|n| n.fret.unwrap()).collect();
+        frets.sort_unstable();
+        assert_eq!(frets, vec![0, 0, 0, 0, 2, 2], "Em 应为开放把位 022000");
     }
 
     #[test]

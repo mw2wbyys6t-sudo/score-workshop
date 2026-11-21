@@ -156,6 +156,40 @@ pub fn layout(notes: &[QuantizedNote], beats_per_bar: u32, meter_source: &str) -
     }
 }
 
+/// 双手/声部归属：>=split 归高声部（右手），其余低声部（左手）。纯函数。
+pub fn split_hands(notes: &[QuantizedNote], split: u8) -> (Vec<QuantizedNote>, Vec<QuantizedNote>) {
+    let mut hi = Vec::new();
+    let mut lo = Vec::new();
+    for n in notes {
+        if n.midi >= split {
+            hi.push(n.clone());
+        } else {
+            lo.push(n.clone());
+        }
+    }
+    (hi, lo)
+}
+
+/// 钢琴落谱：双手都有音时拆成两个 Part（右手/左手），否则回退单 Part。
+pub fn layout_piano(notes: &[QuantizedNote], beats_per_bar: u32, meter_source: &str) -> MusicalScore {
+    let (hi, lo) = split_hands(notes, 60);
+    if hi.is_empty() || lo.is_empty() {
+        return layout(notes, beats_per_bar, meter_source);
+    }
+    let right = layout(&hi, beats_per_bar, meter_source);
+    let left = layout(&lo, beats_per_bar, meter_source);
+    MusicalScore {
+        time_sig: right.time_sig.clone(),
+        key_fifths: right.key_fifths,
+        divisions: right.divisions,
+        meter_source: meter_source.to_string(),
+        parts: vec![
+            Part { id: "P1".into(), name: "右手".into(), measures: right.parts[0].measures.clone() },
+            Part { id: "P2".into(), name: "左手".into(), measures: left.parts[0].measures.clone() },
+        ],
+    }
+}
+
 fn empty_score(beats_per_bar: u32, meter_source: &str) -> MusicalScore {
     MusicalScore {
         time_sig: TimeSig { beats: beats_per_bar, beat_type: 4 },
@@ -249,6 +283,33 @@ mod tests {
         assert_eq!(duration_to_type(0.75).0, "eighth");
         assert_eq!(duration_to_type(2.0).0, "half");
         assert_eq!(duration_to_type(4.0).0, "whole");
+    }
+
+    #[test]
+    fn split_hands_by_pitch() {
+        let notes = vec![q(0.0, 1.0, 48), q(0.0, 1.0, 60), q(0.0, 1.0, 72)];
+        let (hi, lo) = split_hands(&notes, 60);
+        assert_eq!(hi.iter().map(|n| n.midi).collect::<Vec<_>>(), vec![60, 72]);
+        assert_eq!(lo.iter().map(|n| n.midi).collect::<Vec<_>>(), vec![48]);
+    }
+
+    #[test]
+    fn piano_two_hands_two_parts() {
+        // 左手 C3 + 右手 C4/E4 同时 → 两 Part
+        let notes = vec![q(0.0, 4.0, 48), q(0.0, 4.0, 60), q(0.0, 4.0, 64)];
+        let score = layout_piano(&notes, 4, "user");
+        assert_eq!(score.parts.len(), 2);
+        assert_eq!(score.parts[0].name, "右手");
+        assert_eq!(score.parts[1].name, "左手");
+        assert_eq!(score.parts[0].measures[0].elements[0].pitches, vec![60, 64]);
+        assert_eq!(score.parts[1].measures[0].elements[0].pitches, vec![48]);
+    }
+
+    #[test]
+    fn piano_single_range_falls_back_one_part() {
+        let notes = vec![q(0.0, 1.0, 60), q(1.0, 1.0, 64)];
+        let score = layout_piano(&notes, 4, "user");
+        assert_eq!(score.parts.len(), 1);
     }
 
     #[test]
