@@ -122,7 +122,8 @@ struct ScoreResponse {
     score: score_core::MusicalScore,
     musicxml: Option<String>,
     beat: Option<score_core::BeatInfo>,
-    fingering: Vec<score_core::ElementFingering>,
+    /// 逐 Part 的指法（外层=声部/手，内层=该 Part 的元素序列）。
+    fingering: Vec<Vec<score_core::ElementFingering>>,
 }
 
 async fn score_handler(
@@ -203,17 +204,20 @@ async fn score_handler(
         },
     };
     let beats_vec: Vec<f32> = beat.as_ref().map(|b| b.beats.clone()).unwrap_or_default();
-    let score = if beats_vec.len() >= 2 {
-        let q = score_quantize::quantize(&notes, &beats_vec, subdivision);
-        score_quantize::layout::layout(&q, bpb, meter_source)
+    let grid: Vec<f32> = if beats_vec.len() >= 2 {
+        beats_vec
     } else {
         // 无拍点：用 BPM 估计构造均匀网格（fallback）
         let bpm = beat.as_ref().map(|b| b.bpm).filter(|x| *x > 0.0).unwrap_or(120.0);
         let spb = 60.0 / bpm as f64;
         let max_t = notes.iter().map(|n| n.offset).fold(0.0f64, f64::max);
         let n_beats = (max_t / spb).ceil() as usize + 2;
-        let grid: Vec<f32> = (0..n_beats).map(|i| (i as f64 * spb) as f32).collect();
-        let q = score_quantize::quantize(&notes, &grid, subdivision);
+        (0..n_beats).map(|i| (i as f64 * spb) as f32).collect()
+    };
+    let q = score_quantize::quantize(&notes, &grid, subdivision);
+    let score = if instrument == "piano" {
+        score_quantize::layout::layout_piano(&q, bpb, meter_source)
+    } else {
         score_quantize::layout::layout(&q, bpb, meter_source)
     };
     let musicxml = if want_xml {
@@ -221,15 +225,21 @@ async fn score_handler(
     } else {
         None
     };
-    let elems: Vec<Vec<u8>> = score.parts[0]
-        .measures
+    let fingering: Vec<Vec<score_core::ElementFingering>> = score
+        .parts
         .iter()
-        .flat_map(|m| m.elements.iter().map(|e| if e.is_rest { Vec::new() } else { e.pitches.clone() }))
+        .map(|p| {
+            let elems: Vec<Vec<u8>> = p
+                .measures
+                .iter()
+                .flat_map(|m| m.elements.iter().map(|e| if e.is_rest { Vec::new() } else { e.pitches.clone() }))
+                .collect();
+            if instrument == "piano" {
+                score_fingering::piano_score(&elems)
+            } else {
+                score_fingering::guitar_score(&elems)
+            }
+        })
         .collect();
-    let fingering = if instrument == "piano" {
-        score_fingering::piano_score(&elems)
-    } else {
-        score_fingering::guitar_score(&elems)
-    };
     Ok(Json(ScoreResponse { score, musicxml, beat, fingering }))
 }
