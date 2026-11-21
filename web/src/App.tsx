@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { C } from "./theme";
 import Header from "./components/Header";
 import InstrumentStage from "./components/InstrumentStage";
@@ -40,6 +40,15 @@ export default function App() {
   const [fingering, setFingering] = useState<ElementFingering[][]>([]);
   const [followActive, setFollowActive] = useState(false);
   const follow = useFollow(score, followActive);
+  const [dragOver, setDragOver] = useState(false);
+
+  const kbRange = useMemo(() => {
+    if (!score) return { low: 48, high: 84 };
+    let mn = 127, mx = 0;
+    for (const p of score.parts) for (const m of p.measures) for (const e of m.elements)
+      if (!e.is_rest) for (const q of e.pitches) { mn = Math.min(mn, q); mx = Math.max(mx, q); }
+    return mx === 0 ? { low: 48, high: 84 } : { low: mn, high: mx };
+  }, [score]);
 
   useEffect(() => () => stopPlayback(), []);
 
@@ -176,6 +185,21 @@ export default function App() {
     playNote(midi);
   }
 
+  function handleSelect(p: number, m: number, e: number) {
+    setSel({ p, m, e });
+    if (!isPlaying && !followActive) {
+      const el = score?.parts[p]?.measures[m]?.elements[e];
+      if (el && !el.is_rest) setActiveNotes(el.pitches);
+    }
+  }
+
+  function handleDrop(ev: React.DragEvent) {
+    ev.preventDefault();
+    setDragOver(false);
+    const f = ev.dataTransfer.files?.[0];
+    if (f) handleUpload(f);
+  }
+
   function toggleFollow() {
     if (!followActive) stopPlayback();
     setFollowActive((a) => !a);
@@ -188,7 +212,12 @@ export default function App() {
       : [];
 
   return (
-    <div style={{ height: "100%", display: "flex", flexDirection: "column", background: C.paper }}>
+    <div
+      style={{ height: "100%", display: "flex", flexDirection: "column", background: C.paper, position: "relative" }}
+      onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={handleDrop}
+    >
       <Header />
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "42% 58%", gap: 16, padding: 16, minHeight: 0 }}>
         <InstrumentStage
@@ -197,9 +226,26 @@ export default function App() {
           activeNotes={displayNotes}
           onPick={handlePick}
           fingering={fingering.flat()}
+          low={kbRange.low}
+          high={kbRange.high}
         />
-        <ScoreWorkspace score={score} onSelect={(p, m, e) => setSel({ p, m, e })} selected={displaySel} editedKeys={editedKeys} />
+        <ScoreWorkspace score={score} onSelect={handleSelect} selected={displaySel} editedKeys={editedKeys} />
       </div>
+      {(dragOver || status === "loading") && (
+        <div style={{ position: "absolute", inset: 0, background: "rgba(251,251,253,.7)", backdropFilter: "blur(2px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, pointerEvents: "none" }}>
+          <div style={{ background: C.surface, border: `2px dashed ${C.primary}`, borderRadius: 18, padding: "24px 40px", textAlign: "center", boxShadow: "0 16px 40px rgba(43,45,66,.12)" }}>
+            {status === "loading" ? (
+              <div className="sw-spin" style={{ margin: "0 auto" }} />
+            ) : (
+              <div style={{ fontSize: 26, color: C.primary }}>♪</div>
+            )}
+            <div style={{ fontSize: 14, fontWeight: 700, color: C.ink, marginTop: 6 }}>
+              {status === "loading" ? "正在解析音频 · 转谱中" : "松开以上传音频"}
+            </div>
+            <div style={{ fontSize: 12, color: C.ink2, marginTop: 4 }}>MP3 / WAV / FLAC / M4A</div>
+          </div>
+        </div>
+      )}
       <div style={{ padding: "0 16px 8px", display: "flex", gap: 12 }}>
         <div style={{ flex: 1 }}>
           <EditPanel

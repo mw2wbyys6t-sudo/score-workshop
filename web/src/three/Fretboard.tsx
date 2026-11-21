@@ -38,6 +38,15 @@ export default function Fretboard({ activeNotes, onPick, fingering }: Props) {
 
   const frets = useMemo(() => Array.from({ length: FRET_COUNT }, (_, i) => i + 1), []);
   const markers = [3, 5, 7, 9, 12, 15, 17, 19, 21];
+  const stringGlow = useMemo(() => makeToon(C.primary, gradient), [gradient]);
+
+  const stringOf = (midi: number): number | null => {
+    const nf = fingering.flatMap((e) => e.notes).find((n) => n.midi === midi);
+    if (nf && nf.string != null) return 6 - nf.string;
+    const sf = guitarStringFret(midi);
+    return sf ? 6 - sf.string : null;
+  };
+  const activeStrings = new Set(activeNotes.map(stringOf).filter((s): s is number => s != null));
 
   const handleString = (s: number) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -88,10 +97,10 @@ export default function Fretboard({ activeNotes, onPick, fingering }: Props) {
           key={s}
           position={[LEN / 2, 0.09, stringZ(s)]}
           rotation={[0, 0, Math.PI / 2]}
-          material={s < 3 ? metalDark : metal}
+          material={activeStrings.has(s) ? stringGlow : s < 3 ? metalDark : metal}
           onClick={handleString(s)}
         >
-          <cylinderGeometry args={[stringR(s), stringR(s), LEN, 12]} />
+          <cylinderGeometry args={[activeStrings.has(s) ? stringR(s) * 1.5 : stringR(s), stringR(s), LEN, 12]} />
         </mesh>
       ))}
       {/*  activeNotes 高亮 + 指号 */}

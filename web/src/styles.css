@@ -21,6 +21,34 @@ body {
 button {
   font-family: inherit;
   cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, opacity 0.12s ease;
+}
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 rgba(43, 45, 66, 0.08);
+}
+button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #4c8df6;
+  outline-offset: 2px;
+}
+
+.sw-spin {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid #dce9ff;
+  border-top-color: #4c8df6;
+  animation: sw-rot 0.8s linear infinite;
+}
+@keyframes sw-rot {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .card {

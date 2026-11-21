@@ -12,9 +12,11 @@ interface Props {
   activeNotes: number[];
   onPick: (midi: number) => void;
   fingering: ElementFingering[];
+  low?: number;
+  high?: number;
 }
 
-export default function InstrumentStage({ instrument, onInstrumentChange, activeNotes, onPick, fingering }: Props) {
+export default function InstrumentStage({ instrument, onInstrumentChange, activeNotes, onPick, fingering, low, high }: Props) {
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", padding: 14, minHeight: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
@@ -53,18 +55,20 @@ export default function InstrumentStage({ instrument, onInstrumentChange, active
         }}
       >
         {instrument === "guitar" ? (
-          <Canvas camera={{ position: [5, 9, 5.5], fov: 40 }}>
-            <ambientLight intensity={0.9} />
+          <Canvas camera={{ position: [6, 7.5, 6.5], fov: 40 }}>
+            <ambientLight intensity={0.95} />
             <directionalLight position={[5, 10, 5]} intensity={1.2} />
+            <directionalLight position={[-6, 4, -6]} intensity={0.5} color={C.primarySoft} />
             <Fretboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} />
-            <OrbitControls target={[5, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.1} />
+            <OrbitControls target={[6, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.2} />
           </Canvas>
         ) : (
-          <Canvas camera={{ position: [0, 7, 6], fov: 40 }}>
-            <ambientLight intensity={0.9} />
+          <Canvas camera={{ position: [0, 6.5, 7.5], fov: 40 }}>
+            <ambientLight intensity={0.95} />
             <directionalLight position={[0, 10, 5]} intensity={1.2} />
-            <Keyboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} />
-            <OrbitControls target={[0, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.1} />
+            <directionalLight position={[-6, 4, -6]} intensity={0.5} color={C.primarySoft} />
+            <Keyboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} low={low} high={high} />
+            <OrbitControls target={[0, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.2} />
           </Canvas>
         )}
       </div>

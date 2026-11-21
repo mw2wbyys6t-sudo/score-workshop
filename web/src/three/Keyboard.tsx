@@ -1,27 +1,43 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { ThreeEvent } from "@react-three/fiber";
+import { ThreeEvent, useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import { C } from "../theme";
 import { useToonGradient, makeToon } from "./toon";
 import type { ElementFingering } from "../types";
 
-const WHITE = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84];
-const BLACK = [61, 63, 66, 68, 70, 73, 75, 78, 80, 82];
-// 黑键位于哪些白键索引右侧（每个八度 C D F G A）
-const BLACK_AFTER = [0, 1, 3, 4, 5, 7, 8, 10, 11, 12];
 const WW = 0.62;
-const BW = 0.36;
+const BW = 0.38;
 const DEPTH = 3.0;
 const BDEPTH = 1.8;
+const BLACK_PC = [1, 3, 6, 8, 10];
+const isBlack = (m: number) => BLACK_PC.includes(((m % 12) + 12) % 12);
 
 interface Props {
   activeNotes: number[];
   onPick: (midi: number) => void;
   fingering: ElementFingering[];
+  low?: number;
+  high?: number;
 }
 
-export default function Keyboard({ activeNotes, onPick, fingering }: Props) {
+interface KeyDef { midi: number; x: number; black: boolean; }
+
+function buildKeys(low: number, high: number): KeyDef[] {
+  const keys: KeyDef[] = [];
+  let wi = 0;
+  for (let m = low; m <= high; m++) {
+    if (isBlack(m)) {
+      keys.push({ midi: m, x: wi * WW, black: true });
+    } else {
+      keys.push({ midi: m, x: wi * WW + WW / 2, black: false });
+      wi++;
+    }
+  }
+  return keys;
+}
+
+export default function Keyboard({ activeNotes, onPick, fingering, low = 48, high = 84 }: Props) {
   const gradient = useToonGradient();
   const white = useMemo(() => makeToon("#FFFFFF", gradient), [gradient]);
   const black = useMemo(() => makeToon(C.ink, gradient), [gradient]);
@@ -29,52 +45,47 @@ export default function Keyboard({ activeNotes, onPick, fingering }: Props) {
   const activeB = useMemo(() => makeToon(C.accent, gradient), [gradient]);
   const inkBasic = useMemo(() => new THREE.MeshBasicMaterial({ color: C.ink, side: THREE.BackSide }), []);
 
-  const totalW = WHITE.length * WW;
+  // 音域对齐到 C 边界，保证白键从 C 开始
+  const lo = Math.floor(low / 12) * 12;
+  const hi = Math.ceil((high + 1) / 12) * 12 - 1;
+  const keys = useMemo(() => buildKeys(lo, hi), [lo, hi]);
+  const totalW = ((hi - lo + 1 - keys.filter((k) => k.black).length) * WW);
   const isActive = (m: number) => activeNotes.includes(m);
-  const pick = (m: number) => (e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation();
-    onPick(m);
-  };
   const fingerOf = (m: number) => fingering.flatMap((e) => e.notes).find((n) => n.midi === m)?.finger ?? null;
+  const pick = (m: number) => (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onPick(m); };
+
+  // 按键下沉动画：每键一个 ref，useFrame 里 lerp 到目标深度
+  const pressRefs = useRef<Map<number, THREE.Group>>(new Map());
+  useFrame((_, dt) => {
+    const k = Math.min(1, dt * 14);
+    pressRefs.current.forEach((g, m) => {
+      const target = isActive(m) ? -0.12 : 0;
+      g.position.y += (target - g.position.y) * k;
+    });
+  });
 
   return (
     <group position={[-totalW / 2, 0, 0]}>
-      {/* 白键 */}
-      {WHITE.map((m, i) => {
-        const act = isActive(m);
-        const fg = fingerOf(m);
+      {keys.map((key) => {
+        const act = isActive(key.midi);
+        const fg = fingerOf(key.midi);
+        const depth = key.black ? BDEPTH : DEPTH;
+        const h = key.black ? 0.34 : 0.3;
+        const z = key.black ? -DEPTH / 2 + BDEPTH / 2 : 0;
         return (
-          <group key={m} position={[i * WW + WW / 2, act ? -0.06 : 0, 0]}>
-            <mesh material={act ? activeW : white} onClick={pick(m)}>
-              <boxGeometry args={[WW - 0.05, 0.3, DEPTH]} />
+          <group
+            key={key.midi}
+            ref={(g) => { if (g) pressRefs.current.set(key.midi, g); else pressRefs.current.delete(key.midi); }}
+            position={[key.x, 0, z]}
+          >
+            <mesh material={act ? (key.black ? activeB : activeW) : key.black ? black : white} onClick={pick(key.midi)}>
+              <boxGeometry args={[key.black ? BW : WW - 0.05, h, depth]} />
             </mesh>
             <mesh material={inkBasic} scale={[1.06, 1.15, 1.02]}>
-              <boxGeometry args={[WW - 0.05, 0.3, DEPTH]} />
+              <boxGeometry args={[key.black ? BW : WW - 0.05, h, depth]} />
             </mesh>
             {act && fg != null && (
-              <Text position={[0, 0.3, DEPTH / 2 - 0.4]} fontSize={0.3} color={C.ink} anchorX="center" anchorY="middle">
-                {String(fg)}
-              </Text>
-            )}
-          </group>
-        );
-      })}
-      {/* 黑键 */}
-      {BLACK.map((m, k) => {
-        const after = BLACK_AFTER[k];
-        const x = (after + 1) * WW;
-        const act = isActive(m);
-        const fg = fingerOf(m);
-        return (
-          <group key={m} position={[x, act ? 0.12 : 0.2, -DEPTH / 2 + BDEPTH / 2]}>
-            <mesh material={act ? activeB : black} onClick={pick(m)}>
-              <boxGeometry args={[BW, 0.34, BDEPTH]} />
-            </mesh>
-            <mesh material={inkBasic} scale={[1.1, 1.12, 1.03]}>
-              <boxGeometry args={[BW, 0.34, BDEPTH]} />
-            </mesh>
-            {act && fg != null && (
-              <Text position={[0, 0.3, BDEPTH / 2 - 0.3]} fontSize={0.26} color={"#FFFFFF"} anchorX="center" anchorY="middle">
+              <Text position={[0, 0.3, depth / 2 - 0.4]} fontSize={0.28} color={key.black ? "#FFFFFF" : C.ink} anchorX="center" anchorY="middle">
                 {String(fg)}
               </Text>
             )}

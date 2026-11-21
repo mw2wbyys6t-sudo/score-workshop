@@ -7,34 +7,54 @@ export default function Header() {
         display: "flex",
         alignItems: "center",
         gap: 14,
-        padding: "12px 18px",
+        padding: "12px 20px",
         background: C.surface,
         borderBottom: `1.5px solid ${C.line}`,
+        boxShadow: "0 3px 0 rgba(43,45,66,.04)",
       }}
     >
       <div
         style={{
-          width: 30,
-          height: 30,
-          borderRadius: 9,
-          background: C.primary,
+          width: 34,
+          height: 34,
+          borderRadius: 11,
+          background: `linear-gradient(135deg, ${C.primary}, ${C.violet})`,
           color: "#fff",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: 17,
+          fontSize: 18,
           fontWeight: 700,
+          boxShadow: "0 3px 0 rgba(43,45,66,.12)",
         }}
       >
         ♪
       </div>
-      <div style={{ fontSize: 16, fontWeight: 800, color: C.ink, letterSpacing: 0.5 }}>
-        谱面工坊
+      <div>
+        <div style={{ fontSize: 17, fontWeight: 800, color: C.ink, letterSpacing: 0.5, lineHeight: 1.2 }}>
+          谱面工坊
+        </div>
+        <div style={{ fontSize: 11, color: C.ink3 }}>声音转乐谱 · 3D 指法教练</div>
       </div>
-      <div style={{ width: 1.5, height: 20, background: C.line }} />
-      <div style={{ fontSize: 13, color: C.ink2 }}>声音转乐谱 · 3D 指法教练</div>
-      <div style={{ marginLeft: "auto", fontSize: 12, color: C.ink3 }}>
-        录音 → 干净新谱 → 指法
+      <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>
+        {["录音", "干净新谱", "指法"].map((s, i) => (
+          <span key={s} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            {i > 0 && <span style={{ color: C.ink3, fontSize: 11 }}>→</span>}
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                color: i === 1 ? C.primary : C.ink2,
+                background: i === 1 ? C.primarySoft : C.paper,
+                border: `1.5px solid ${i === 1 ? C.primary : C.line}`,
+                borderRadius: 999,
+                padding: "3px 10px",
+              }}
+            >
+              {s}
+            </span>
+          </span>
+        ))}
       </div>
     </div>
   );
