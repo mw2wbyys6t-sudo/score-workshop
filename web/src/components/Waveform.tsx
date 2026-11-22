@@ -16,7 +16,7 @@ export default function Waveform({ peaks, duration, beat, playhead = null }: Pro
   return (
     <div className="card" style={{ padding: "10px 14px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: C.ink3, letterSpacing: 1 }}>波形 / 小节</span>
+        <span className="micro">波形 / 小节</span>
         <span style={{ marginLeft: "auto", fontSize: 11, color: C.ink2 }}>
           {has ? `${duration.toFixed(1)}s · ${beat ? beat.beats.length + " 拍" : ""}` : "上传音频后显示波形与播放头"}
         </span>

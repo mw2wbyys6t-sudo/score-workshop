@@ -19,31 +19,20 @@ export default function FollowPanel({ active, onToggle, disabled, state, targets
   const pct = Math.round(progress(state, targets) * 100);
   const feedback = state.last === "hit" ? C.success : state.last === "miss" ? C.accent : C.ink3;
   return (
-    <div
-      style={{
-        padding: "8px 14px",
-        background: C.surface,
-        border: `1.5px solid ${C.line}`,
-        borderRadius: 12,
-        display: "flex",
-        flexDirection: "column",
-        gap: 6,
-        height: "100%",
-      }}
-    >
+    <div className="panel" style={{ display: "flex", flexDirection: "column", gap: 6, height: "100%" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontSize: 11, fontWeight: 700, color: C.ink3, letterSpacing: 1 }}>跟弹判定</span>
+        <span className="micro">跟弹判定</span>
         <button
+          className="btn"
           onClick={onToggle}
           disabled={disabled}
           style={{
-            border: "none",
             borderRadius: 999,
-            padding: "4px 12px",
+            padding: "4px 14px",
             fontSize: 12,
-            fontWeight: 700,
             color: "#fff",
-            background: active ? C.accent : C.primary,
+            background: active ? C.accent : "var(--grad-primary)",
+            border: "none",
             opacity: disabled ? 0.4 : 1,
           }}
         >

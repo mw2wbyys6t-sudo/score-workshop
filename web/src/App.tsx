@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { C } from "./theme";
+import { C, grad } from "./theme";
 import Header from "./components/Header";
 import InstrumentStage from "./components/InstrumentStage";
 import ScoreWorkspace from "./components/ScoreWorkspace";
@@ -218,13 +218,13 @@ export default function App() {
 
   return (
     <div
-      style={{ height: "100%", display: "flex", flexDirection: "column", background: C.paper, position: "relative" }}
+      style={{ minHeight: "100%", display: "flex", flexDirection: "column", background: grad.ambient, position: "relative", overflowY: "auto" }}
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={handleDrop}
     >
       <Header mode={mode} onModeChange={changeMode} />
-      <div style={{ flex: 1, display: "grid", gridTemplateColumns: mode === "learn" ? "58% 42%" : "42% 58%", gap: 16, padding: 16, minHeight: 0 }}>
+      <div style={{ flex: "0 0 auto", display: "grid", gridTemplateColumns: mode === "learn" ? "58% 42%" : "42% 58%", gap: 16, padding: 16, height: 560 }}>
         <InstrumentStage
           instrument={instrument}
           onInstrumentChange={changeInstrument}

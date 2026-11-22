@@ -1,25 +1,41 @@
+// 设计系统 tokens —— 现代浅色（Linear/Stripe 式），靛蓝→紫主渐变 + 珊瑚强调。
 export const C = {
-  paper: "#FBFBFD",
+  paper: "#F6F7FB",
   surface: "#FFFFFF",
-  ink: "#2B2D42",
-  ink2: "#6B6F8A",
-  ink3: "#A3A7BD",
-  line: "#E4E6F0",
-  primary: "#4C8DF6",
-  primarySoft: "#DCE9FF",
-  accent: "#FF6B57",
-  accentSoft: "#FFE4DF",
-  success: "#2FBF9B",
-  successSoft: "#D6F5EC",
-  violet: "#9B7BFF",
-  violetSoft: "#E9E2FF",
-  amber: "#FFB020",
-  amberSoft: "#FFF0D4",
+  ink: "#0F1222",
+  ink2: "#5A5F73",
+  ink3: "#9AA0B4",
+  line: "#E7E9F2",
+  primary: "#4F46E5",
+  primary2: "#8B5CF6",
+  primarySoft: "#EEF0FF",
+  accent: "#FF5C7A",
+  accentSoft: "#FFE9EE",
+  success: "#10B981",
+  successSoft: "#E7F8F2",
+  violet: "#8B5CF6",
+  violetSoft: "#F1EBFF",
+  amber: "#F59E0B",
+  amberSoft: "#FFF4E0",
   wood: "#DDAE80",
   woodDark: "#A9763F",
   metal: "#DCE0EC",
   metalDark: "#98A0B8",
 } as const;
 
-export const radius = { card: 18, control: 10, pill: 999 } as const;
-export const shadow = "0 3px 0 rgba(43,45,66,.06), 0 16px 40px rgba(43,45,66,.08)";
+export const radius = { card: 20, control: 12, pill: 999 } as const;
+
+export const grad = {
+  primary: "linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)",
+  stage: "radial-gradient(120% 90% at 20% 0%, #EEF0FF 0%, #F8F9FF 45%, #FDFDFF 100%)",
+  ambient:
+    "radial-gradient(60% 50% at 8% 0%, rgba(99,102,241,.07) 0%, transparent 60%), radial-gradient(50% 40% at 96% 8%, rgba(139,92,246,.06) 0%, transparent 60%), #F6F7FB",
+};
+
+export const shadow = {
+  card: "0 1px 2px rgba(15,18,34,.04), 0 12px 32px -12px rgba(15,18,34,.12)",
+  lift: "0 2px 4px rgba(15,18,34,.06), 0 16px 40px -12px rgba(79,70,229,.25)",
+  pop: "0 8px 24px -8px rgba(15,18,34,.18)",
+};
+
+export const ease = "cubic-bezier(.4,0,.2,1)";

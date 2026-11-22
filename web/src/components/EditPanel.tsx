@@ -35,18 +35,8 @@ export default function EditPanel({ sel, score, onShift, onCycle, onDelete, onUn
     </button>
   );
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "8px 14px",
-        background: C.surface,
-        border: `1.5px solid ${C.line}`,
-        borderRadius: 12,
-      }}
-    >
-      <span style={{ fontSize: 11, fontWeight: 700, color: C.ink3, letterSpacing: 1 }}>编辑</span>
+    <div className="panel" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <span className="micro">编辑</span>
       {el ? (
         <>
           <span style={{ fontSize: 12, color: C.ink, fontWeight: 700 }}>

@@ -21,41 +21,17 @@ export default function ScoreWorkspace({ score, onSelect, selected, editedKeys, 
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", padding: 14, minHeight: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-        <div style={{ display: "flex", background: C.paper, border: `1.5px solid ${C.line}`, borderRadius: 10, padding: 3 }}>
+        <div className="seg">
           {(["staff", "jianpu"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              style={{
-                background: tab === t ? C.primary : "transparent",
-                color: tab === t ? "#fff" : C.ink2,
-                border: "none",
-                borderRadius: 8,
-                padding: "4px 16px",
-                fontSize: 12,
-                fontWeight: 700,
-              }}
-            >
+            <button key={t} className={`seg-btn ${tab === t ? "on-grad" : ""}`} onClick={() => setTab(t)}>
               {t === "staff" ? "五线谱" : "简谱"}
             </button>
           ))}
         </div>
         {shown.parts.length > 1 && (
-          <div style={{ display: "flex", background: C.paper, border: `1.5px solid ${C.line}`, borderRadius: 10, padding: 3 }}>
+          <div className="seg">
             {shown.parts.map((pp, i) => (
-              <button
-                key={pp.id}
-                onClick={() => setPart(i)}
-                style={{
-                  background: activePart === i ? C.violet : "transparent",
-                  color: activePart === i ? "#fff" : C.ink2,
-                  border: "none",
-                  borderRadius: 8,
-                  padding: "4px 12px",
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
+              <button key={pp.id} className={`seg-btn ${activePart === i ? "on" : ""}`} onClick={() => setPart(i)}>
                 {pp.name}
               </button>
             ))}
