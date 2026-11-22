@@ -18,8 +18,12 @@ import type { MusicalScore, BeatInfo, ElementFingering } from "./types";
 export type Instrument = "guitar" | "piano";
 export type Status = "idle" | "loading" | "ready" | "error";
 
+export type Mode = "learn" | "transcribe";
+
 export default function App() {
   const [instrument, setInstrument] = useState<Instrument>("guitar");
+  const [mode, setMode] = useState<Mode>(() => (localStorage.getItem("sw-mode") === "transcribe" ? "transcribe" : "learn"));
+  const changeMode = (m: Mode) => { setMode(m); localStorage.setItem("sw-mode", m); };
   const [score, setScore] = useState<MusicalScore | null>(null);
   const [beat, setBeat] = useState<BeatInfo | null>(null);
   const [activeNotes, setActiveNotes] = useState<number[]>([]);
@@ -204,6 +208,7 @@ export default function App() {
     if (!followActive) stopPlayback();
     setFollowActive((a) => !a);
   }
+  const playheadBeats = playhead != null && beat?.bpm ? (playhead * beat.bpm) / 60 : null;
   const displayNotes = followActive && follow.current ? [follow.current.midi] : activeNotes;
   const displaySel = followActive && follow.current ? { p: 0, m: follow.current.measure, e: follow.current.element } : sel;
   const selNotes =
@@ -218,8 +223,8 @@ export default function App() {
       onDragLeave={() => setDragOver(false)}
       onDrop={handleDrop}
     >
-      <Header />
-      <div style={{ flex: 1, display: "grid", gridTemplateColumns: "42% 58%", gap: 16, padding: 16, minHeight: 0 }}>
+      <Header mode={mode} onModeChange={changeMode} />
+      <div style={{ flex: 1, display: "grid", gridTemplateColumns: mode === "learn" ? "58% 42%" : "42% 58%", gap: 16, padding: 16, minHeight: 0 }}>
         <InstrumentStage
           instrument={instrument}
           onInstrumentChange={changeInstrument}
@@ -229,7 +234,7 @@ export default function App() {
           low={kbRange.low}
           high={kbRange.high}
         />
-        <ScoreWorkspace score={score} onSelect={handleSelect} selected={displaySel} editedKeys={editedKeys} />
+        <ScoreWorkspace score={score} onSelect={handleSelect} selected={displaySel} editedKeys={editedKeys} playheadBeats={playheadBeats} />
       </div>
       {(dragOver || status === "loading") && (
         <div style={{ position: "absolute", inset: 0, background: "rgba(251,251,253,.7)", backdropFilter: "blur(2px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, pointerEvents: "none" }}>

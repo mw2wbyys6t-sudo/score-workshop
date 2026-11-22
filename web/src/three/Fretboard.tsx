@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { ThreeEvent } from "@react-three/fiber";
+import { ThreeEvent, useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import { C } from "../theme";
 import { useToonGradient, makeToon } from "./toon";
@@ -47,6 +47,15 @@ export default function Fretboard({ activeNotes, onPick, fingering }: Props) {
     return sf ? 6 - sf.string : null;
   };
   const activeStrings = new Set(activeNotes.map(stringOf).filter((s): s is number => s != null));
+
+  // 拨弦振动：活跃弦横向微摆
+  const stringRefs = useRef<Map<number, THREE.Mesh>>(new Map());
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    stringRefs.current.forEach((mesh, s) => {
+      mesh.position.y = activeStrings.has(s) ? 0.09 + Math.sin(t * 42 + s * 1.7) * 0.022 : 0.09;
+    });
+  });
 
   const handleString = (s: number) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -95,6 +104,7 @@ export default function Fretboard({ activeNotes, onPick, fingering }: Props) {
       {STRING_MIDI.map((_, s) => (
         <mesh
           key={s}
+          ref={(m) => { if (m) stringRefs.current.set(s, m); else stringRefs.current.delete(s); }}
           position={[LEN / 2, 0.09, stringZ(s)]}
           rotation={[0, 0, Math.PI / 2]}
           material={activeStrings.has(s) ? stringGlow : s < 3 ? metalDark : metal}

@@ -1,6 +1,12 @@
 import { C } from "../theme";
+import type { Mode } from "../App";
 
-export default function Header() {
+interface Props {
+  mode: Mode;
+  onModeChange: (m: Mode) => void;
+}
+
+export default function Header({ mode, onModeChange }: Props) {
   return (
     <div
       style={{
@@ -36,7 +42,26 @@ export default function Header() {
         </div>
         <div style={{ fontSize: 11, color: C.ink3 }}>声音转乐谱 · 3D 指法教练</div>
       </div>
-      <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>
+      <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", background: C.paper, border: `1.5px solid ${C.line}`, borderRadius: 999, padding: 3 }}>
+          {(["learn", "transcribe"] as Mode[]).map((m) => (
+            <button
+              key={m}
+              onClick={() => onModeChange(m)}
+              style={{
+                background: mode === m ? C.primary : "transparent",
+                color: mode === m ? "#fff" : C.ink2,
+                border: "none",
+                borderRadius: 999,
+                padding: "4px 12px",
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              {m === "learn" ? "我在学" : "我在扒谱"}
+            </button>
+          ))}
+        </div>
         {["录音", "干净新谱", "指法"].map((s, i) => (
           <span key={s} style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {i > 0 && <span style={{ color: C.ink3, fontSize: 11 }}>→</span>}

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Renderer, Stave, StaveNote, Voice, Formatter, Accidental } from "vexflow";
 import type { MusicalScore, ScoreElement } from "../types";
 import { C } from "../theme";
@@ -37,16 +37,15 @@ function buildNote(el: ScoreElement): StaveNote {
 
 interface Props {
   score: MusicalScore;
+  playheadBeats?: number | null;
 }
 
-export default function StaffView({ score }: Props) {
+export default function StaffView({ score, playheadBeats }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const div = ref.current;
-    if (!div || !score.parts.length) return;
-    div.replaceChildren();
-    const numMeasures = Math.max(...score.parts.map((p) => p.measures.length));
+  const metrics = useMemo(() => {
+    const numMeasures = Math.max(1, ...score.parts.map((p) => p.measures.length));
     const widths: number[] = [];
     for (let mi = 0; mi < numMeasures; mi++) {
       widths.push(Math.max(140, ...score.parts.map((p) => (p.measures[mi]?.elements.length ?? 0) * 70 + 60)));
@@ -54,6 +53,14 @@ export default function StaffView({ score }: Props) {
     const total = widths.reduce((a, b) => a + b, 0) + 40;
     const rowH = 130;
     const height = score.parts.length * rowH + 40;
+    return { numMeasures, widths, total, rowH, height };
+  }, [score]);
+
+  useEffect(() => {
+    const div = ref.current;
+    if (!div || !score.parts.length) return;
+    div.replaceChildren();
+    const { numMeasures, widths, total, rowH, height } = metrics;
     const renderer = new Renderer(div, Renderer.Backends.SVG);
     renderer.resize(total, height);
     const ctx = renderer.getContext();
@@ -80,7 +87,34 @@ export default function StaffView({ score }: Props) {
         x += w;
       }
     });
-  }, [score]);
+  }, [score, metrics]);
 
-  return <div ref={ref} style={{ overflowX: "auto", width: "100%" }} />;
+  // 播放光标：独立 DOM，不重建 SVG
+  const bpb = score.time_sig.beats;
+  let cursorX: number | null = null;
+  if (playheadBeats != null && playheadBeats >= 0) {
+    const mi = Math.min(Math.floor(playheadBeats / bpb), metrics.numMeasures - 1);
+    const frac = Math.min(1, Math.max(0, (playheadBeats - mi * bpb) / bpb));
+    let x = 10;
+    for (let i = 0; i < mi; i++) x += metrics.widths[i];
+    cursorX = x + frac * metrics.widths[mi];
+  }
+  useEffect(() => {
+    const sc = scrollRef.current;
+    if (sc && cursorX != null) {
+      const target = cursorX - sc.clientWidth * 0.5;
+      sc.scrollLeft = Math.max(0, Math.min(target, metrics.total - sc.clientWidth));
+    }
+  }, [cursorX, metrics.total]);
+
+  return (
+    <div ref={scrollRef} style={{ overflowX: "auto", width: "100%", position: "relative" }}>
+      <div style={{ position: "relative", width: metrics.total, height: metrics.height }}>
+        <div ref={ref} />
+        {cursorX != null && (
+          <div style={{ position: "absolute", left: cursorX, top: 20, height: metrics.height - 40, width: 2, background: C.accent, borderRadius: 1, pointerEvents: "none" }} />
+        )}
+      </div>
+    </div>
+  );
 }

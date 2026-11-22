@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { MusicalScore } from "../types";
 import { midiToJianpu, durationLines } from "./jianpu";
 import { editKey } from "./scoreEdit";
@@ -9,15 +10,43 @@ interface Props {
   onSelect?: (p: number, m: number, e: number) => void;
   selected?: { p: number; m: number; e: number } | null;
   editedKeys?: Set<string>;
+  playheadBeats?: number | null;
 }
 
 const CELL = 56;
 const ROW_H = 110;
 
-export default function JianpuView({ score, partIndex = 0, onSelect, selected, editedKeys }: Props) {
+export default function JianpuView({ score, partIndex = 0, onSelect, selected, editedKeys, playheadBeats }: Props) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   if (!score.parts.length) return null;
   const p = Math.min(partIndex, score.parts.length - 1);
   const measures = score.parts[p].measures;
+
+  // 播放光标 x：按元素时值累计拍数定位
+  let cursorX: number | null = null;
+  if (playheadBeats != null && playheadBeats >= 0) {
+    let bx = 40;
+    let acc = 0;
+    outer: for (const m of measures) {
+      for (const el of m.elements) {
+        const b = el.duration_divisions / score.divisions;
+        if (playheadBeats < acc + b) {
+          cursorX = bx + ((playheadBeats - acc) / b) * CELL;
+          break outer;
+        }
+        acc += b;
+        bx += CELL;
+      }
+      bx += CELL * 0.5;
+    }
+    if (cursorX == null) cursorX = bx;
+  }
+  useEffect(() => {
+    const sc = scrollRef.current;
+    if (sc && cursorX != null) {
+      sc.scrollLeft = Math.max(0, Math.min(cursorX - sc.clientWidth * 0.5, sc.scrollWidth - sc.clientWidth));
+    }
+  }, [cursorX]);
 
   let cells = 0;
   measures.forEach((m) => (cells += m.elements.length + 1));
@@ -103,8 +132,12 @@ export default function JianpuView({ score, partIndex = 0, onSelect, selected, e
     x += CELL * 0.5;
   });
 
+  if (cursorX != null) {
+    out.push(<line key={key++} x1={cursorX} x2={cursorX} y1={26} y2={90} stroke={C.accent} strokeWidth={2} />);
+  }
+
   return (
-    <div style={{ overflowX: "auto", width: "100%" }}>
+    <div ref={scrollRef} style={{ overflowX: "auto", width: "100%" }}>
       <svg width={width} height={ROW_H} style={{ display: "block" }}>
         {out}
       </svg>

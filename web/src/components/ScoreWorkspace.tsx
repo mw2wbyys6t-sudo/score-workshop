@@ -10,9 +10,10 @@ interface Props {
   onSelect?: (p: number, m: number, e: number) => void;
   selected?: { p: number; m: number; e: number } | null;
   editedKeys?: Set<string>;
+  playheadBeats?: number | null;
 }
 
-export default function ScoreWorkspace({ score, onSelect, selected, editedKeys }: Props) {
+export default function ScoreWorkspace({ score, onSelect, selected, editedKeys, playheadBeats }: Props) {
   const [tab, setTab] = useState<"staff" | "jianpu">("staff");
   const [part, setPart] = useState(0);
   const shown = score ?? MOCK_SCORE;
@@ -76,9 +77,9 @@ export default function ScoreWorkspace({ score, onSelect, selected, editedKeys }
         }}
       >
         {tab === "staff" ? (
-          <StaffView score={shown} />
+          <StaffView score={shown} playheadBeats={playheadBeats} />
         ) : (
-          <JianpuView score={shown} partIndex={activePart} onSelect={onSelect} selected={selected} editedKeys={editedKeys} />
+          <JianpuView score={shown} partIndex={activePart} onSelect={onSelect} selected={selected} editedKeys={editedKeys} playheadBeats={playheadBeats} />
         )}
       </div>
     </div>
