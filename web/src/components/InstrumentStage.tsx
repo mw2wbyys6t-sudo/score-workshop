@@ -1,7 +1,22 @@
-import { Component, Suspense, type ReactNode } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Component, Suspense, useEffect, type ReactNode } from "react";
+import * as THREE from "three";
+import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { C, grad } from "../theme";
+
+// 程序化环境反射（无外部 HDR 下载），供 PBR 材质
+function StudioEnv() {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const tex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = tex;
+    return () => { scene.environment = null; tex.dispose(); pmrem.dispose(); };
+  }, [gl, scene]);
+  return null;
+}
 import type { Instrument } from "../App";
 import type { ElementFingering } from "../types";
 import Fretboard from "../three/Fretboard";
@@ -54,8 +69,9 @@ export default function InstrumentStage({ instrument, onInstrumentChange, active
       >
         {instrument === "guitar" ? (
           <Canvas camera={{ position: [6.5, 10.5, 10.5], fov: 45 }}>
-            <ambientLight intensity={0.95} />
-            <directionalLight position={[5, 10, 5]} intensity={1.2} />
+            <StudioEnv />
+            <ambientLight intensity={0.5} />
+            <directionalLight position={[5, 10, 5]} intensity={1.4} />
             <directionalLight position={[-6, 4, -6]} intensity={0.5} color={C.primarySoft} />
             <ModelBoundary fallback={<Fretboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} />}>
               <Suspense fallback={<Fretboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} />}>
@@ -66,8 +82,9 @@ export default function InstrumentStage({ instrument, onInstrumentChange, active
           </Canvas>
         ) : (
           <Canvas camera={{ position: [0, 8, 10], fov: 45 }}>
-            <ambientLight intensity={0.95} />
-            <directionalLight position={[0, 10, 5]} intensity={1.2} />
+            <StudioEnv />
+            <ambientLight intensity={0.5} />
+            <directionalLight position={[0, 10, 5]} intensity={1.4} />
             <directionalLight position={[-6, 4, -6]} intensity={0.5} color={C.primarySoft} />
             <Keyboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} low={low} high={high} />
             <OrbitControls target={[0, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.2} />
