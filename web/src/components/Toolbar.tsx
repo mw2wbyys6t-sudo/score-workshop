@@ -11,6 +11,7 @@ interface Props {
   onUpload: (file: File) => void;
   onPlay: () => void;
   onStop: () => void;
+  onDemo: () => void;
   onMeterChange?: (beatsPerBar: number) => void;
   rate: number;
   onRate: (r: number) => void;
@@ -63,6 +64,9 @@ export default function Toolbar(p: Props) {
       <button className="btn" style={{ borderRadius: 999 }} onClick={p.onStop} disabled={!ready} title="停止">■</button>
       <button className="btn" style={{ borderRadius: 999 }} onClick={() => fileRef.current?.click()} disabled={p.status === "loading"} title="上传音频">
         {p.status === "loading" ? "解析中…" : "⬆ 上传"}
+      </button>
+      <button className="btn" style={{ borderRadius: 999, color: C.primary, borderColor: C.primary }} onClick={p.onDemo} title="加载内置示例《茉莉花》">
+        ♪ 茉莉花
       </button>
 
       <div style={{ width: 1, height: 24, background: C.line }} />

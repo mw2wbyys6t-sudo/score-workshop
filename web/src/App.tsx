@@ -13,6 +13,7 @@ import { fetchScore, fetchFingering } from "./lib/api";
 import { decodeToMonoWav, computePeaks } from "./lib/waveform";
 import { playScore, playNote, stop, setVolume, transportSeconds } from "./lib/player";
 import { shiftPitch, cycleDuration, deleteElement, editKey, flatElementIndex } from "./score/scoreEdit";
+import { jasmineScore, jasmineAudio, JASMINE_BPM } from "./score/jasmine";
 import type { MusicalScore, BeatInfo, ElementFingering } from "./types";
 
 export type Instrument = "guitar" | "piano";
@@ -126,6 +127,26 @@ export default function App() {
     setStartSec(sec);
     if (isPlaying) startPlayback(sec);
     else setPlayhead(sec);
+  }
+
+  function loadJasmine() {
+    stopPlayback();
+    setStartSec(0);
+    const sc = jasmineScore();
+    const au = jasmineAudio();
+    const spb = 60 / JASMINE_BPM;
+    const totalBeats = sc.parts[0].measures.length * 2;
+    const beats: number[] = [];
+    const downbeats: number[] = [];
+    for (let i = 0; i < totalBeats; i++) { beats.push(i * spb); if (i % 2 === 0) downbeats.push(i * spb); }
+    setScore(sc);
+    setFile(null);
+    setBeat({ beats, downbeats, bpm: JASMINE_BPM, beats_per_bar: 2 });
+    setPeaks(au.peaks);
+    setDuration(au.duration);
+    setHistory([]); setFuture([]); setEditedKeys(new Set()); setSel(null);
+    setSaved(false);
+    setStatus("ready");
   }
 
   async function handleUpload(f: File) {
@@ -287,7 +308,7 @@ export default function App() {
       </div>
       <Toolbar
         status={status} errorMsg={errorMsg} bpm={beat?.bpm ?? null} beatsPerBar={score?.time_sig.beats ?? null}
-        isPlaying={isPlaying} onUpload={handleUpload} onPlay={handlePlay} onStop={handleStop} onMeterChange={handleMeterChange}
+        isPlaying={isPlaying} onUpload={handleUpload} onPlay={handlePlay} onStop={handleStop} onMeterChange={handleMeterChange} onDemo={loadJasmine}
         rate={rate} onRate={setRate} volume={volume} onVolume={(v) => { setVolumeState(v); setVolume(v); }}
         metronome={metronome} onMetronome={() => setMetronome((m) => !m)} loop={loop} onLoop={() => setLoop((l) => !l)}
       />
