@@ -1,3 +1,4 @@
+import { Component, Suspense, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { C, grad } from "../theme";
@@ -5,6 +6,17 @@ import type { Instrument } from "../App";
 import type { ElementFingering } from "../types";
 import Fretboard from "../three/Fretboard";
 import Keyboard from "../three/Keyboard";
+import GuitarModel from "../three/GuitarModel";
+
+class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { err: boolean }> {
+  state = { err: false };
+  static getDerivedStateFromError() {
+    return { err: true };
+  }
+  render() {
+    return this.state.err ? this.props.fallback : this.props.children;
+  }
+}
 
 interface Props {
   instrument: Instrument;
@@ -41,12 +53,16 @@ export default function InstrumentStage({ instrument, onInstrumentChange, active
         }}
       >
         {instrument === "guitar" ? (
-          <Canvas camera={{ position: [5.5, 9.5, 9], fov: 45 }}>
+          <Canvas camera={{ position: [6.5, 10.5, 10.5], fov: 45 }}>
             <ambientLight intensity={0.95} />
             <directionalLight position={[5, 10, 5]} intensity={1.2} />
             <directionalLight position={[-6, 4, -6]} intensity={0.5} color={C.primarySoft} />
-            <Fretboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} />
-            <OrbitControls target={[5.5, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.2} />
+            <ModelBoundary fallback={<Fretboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} />}>
+              <Suspense fallback={<Fretboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} />}>
+                <GuitarModel activeNotes={activeNotes} onPick={onPick} fingering={fingering} />
+              </Suspense>
+            </ModelBoundary>
+            <OrbitControls target={[6.5, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.2} />
           </Canvas>
         ) : (
           <Canvas camera={{ position: [0, 8, 10], fov: 45 }}>
