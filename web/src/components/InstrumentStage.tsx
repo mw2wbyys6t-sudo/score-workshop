@@ -22,6 +22,7 @@ import type { ElementFingering } from "../types";
 import Fretboard from "../three/Fretboard";
 import Keyboard from "../three/Keyboard";
 import GuitarModel from "../three/GuitarModel";
+import PianoModel from "../three/PianoModel";
 
 class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { err: boolean }> {
   state = { err: false };
@@ -86,7 +87,11 @@ export default function InstrumentStage({ instrument, onInstrumentChange, active
             <ambientLight intensity={0.5} />
             <directionalLight position={[0, 10, 5]} intensity={1.4} />
             <directionalLight position={[-6, 4, -6]} intensity={0.5} color={C.primarySoft} />
-            <Keyboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} low={low} high={high} />
+            <ModelBoundary fallback={<Keyboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} low={low} high={high} />}>
+              <Suspense fallback={<Keyboard activeNotes={activeNotes} onPick={onPick} fingering={fingering} low={low} high={high} />}>
+                <PianoModel activeNotes={activeNotes} onPick={onPick} fingering={fingering} />
+              </Suspense>
+            </ModelBoundary>
             <OrbitControls target={[0, 0, 0]} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.2} />
           </Canvas>
         )}

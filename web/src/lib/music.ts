@@ -20,3 +20,16 @@ export function guitarStringFret(midi: number): { string: number; fret: number }
 export function fretPosition(fret: number, scale: number): number {
   return scale - scale / Math.pow(2, fret / 12);
 }
+
+// 钢琴 88 键坐标（与 tools/model_piano.py 一致）
+export const PIANO_LOW = 21;
+export const PIANO_HIGH = 108;
+export const PIANO_WW = 0.235;
+export const PIANO_WD = 1.5;
+export const PIANO_LEN = 52 * PIANO_WW;
+export const isBlackKey = (m: number) => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
+export function pianoKeyX(m: number): number {
+  let w = 0;
+  for (let k = PIANO_LOW; k < m; k++) if (!isBlackKey(k)) w++;
+  return isBlackKey(m) ? w * PIANO_WW : w * PIANO_WW + PIANO_WW / 2;
+}
