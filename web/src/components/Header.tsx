@@ -41,7 +41,7 @@ export default function Header({ mode, onModeChange }: Props) {
       </div>
       <div>
         <div style={{ fontSize: 17, fontWeight: 800, color: C.ink, letterSpacing: 0.2, lineHeight: 1.2 }}>
-          谱面工坊
+          创乐工坊
         </div>
         <div style={{ fontSize: 11, color: C.ink3, letterSpacing: 0.02 }}>声音转乐谱 · 3D 指法教练</div>
       </div>
