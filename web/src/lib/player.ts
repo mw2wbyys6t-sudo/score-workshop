@@ -2,6 +2,7 @@ import * as Tone from "tone";
 import type { MusicalScore } from "../types";
 
 let synth: Tone.PolySynth | null = null;
+let click: Tone.Synth | null = null;
 
 function ensureSynth(): Tone.PolySynth {
   if (!synth) {
@@ -10,29 +11,50 @@ function ensureSynth(): Tone.PolySynth {
   }
   return synth;
 }
+function ensureClick(): Tone.Synth {
+  if (!click) {
+    click = new Tone.Synth({ oscillator: { type: "square" }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 } }).toDestination();
+    click.volume.value = -14;
+  }
+  return click;
+}
 
 export function midiToNote(midi: number): string {
   return Tone.Frequency(midi, "midi").toNote();
 }
 
-// 单音示范（点击 3D 弦/键）
 export async function playNote(midi: number) {
   await Tone.start();
   ensureSynth().triggerAttackRelease(midiToNote(midi), "8n");
 }
 
-// 播放整谱：Transport 调度，每音同时发声 + onNote 高亮回调
+export function setVolume(v: number) {
+  ensureSynth().volume.value = Tone.gainToDb(Math.min(1, Math.max(0, v)));
+}
+
+export interface PlayOpts {
+  rate?: number;
+  volume?: number;
+  startSec?: number;
+  metronome?: boolean;
+  beatsPerBar?: number;
+}
+
+// 播放整谱：单一 Transport 时间源，合并全 Part 事件 + 高亮边界 + 节拍器。
 export async function playScore(
   score: MusicalScore,
   bpm: number,
   onNote: (midis: number[]) => void,
-  onEnd: () => void
+  onEnd: () => void,
+  opts: PlayOpts = {},
 ) {
+  const { rate = 1, volume = 0.9, startSec = 0, metronome = false, beatsPerBar = 4 } = opts;
   await Tone.start();
   stop();
   const s = ensureSynth();
-  const secPerDiv = 60 / bpm / score.divisions;
-  // 各 Part（双手/声部）独立时间轴，合并成事件表
+  s.volume.value = Tone.gainToDb(Math.min(1, Math.max(0, volume)));
+  const secPerDiv = 60 / (bpm * rate) / score.divisions;
+
   const events: { at: number; dur: number; pitches: number[] }[] = [];
   for (const part of score.parts) {
     let t = 0;
@@ -45,16 +67,32 @@ export async function playScore(
     }
   }
   const total = events.reduce((mx, e) => Math.max(mx, e.at + e.dur), 0);
+
   for (const e of events) {
-    Tone.Transport.scheduleOnce(() => s.triggerAttackRelease(e.pitches.map(midiToNote), e.dur * 0.95), e.at);
+    if (e.at + e.dur <= startSec) continue;
+    const at = Math.max(0, e.at - startSec);
+    const dur = e.at < startSec ? e.at + e.dur - startSec : e.dur;
+    Tone.Transport.scheduleOnce(() => s.triggerAttackRelease(e.pitches.map(midiToNote), dur * 0.95), at);
   }
-  // 高亮用合并边界：每个变化点计算当前发声音集合（双手同时高亮）
-  const bounds = [...new Set([0, ...events.map((e) => e.at), ...events.map((e) => e.at + e.dur)])].sort((a, b) => a - b);
+  const bounds = [...new Set([startSec, ...events.map((e) => e.at), ...events.map((e) => e.at + e.dur)])]
+    .filter((b) => b >= startSec)
+    .sort((a, b) => a - b);
   for (const b of bounds) {
     const active = [...new Set(events.filter((e) => e.at <= b + 1e-6 && e.at + e.dur > b + 1e-6).flatMap((e) => e.pitches))];
-    Tone.Transport.scheduleOnce(() => onNote(active), b);
+    Tone.Transport.scheduleOnce(() => onNote(active), b - startSec);
   }
-  Tone.Transport.scheduleOnce(() => onEnd(), total + 0.1);
+
+  if (metronome) {
+    const c = ensureClick();
+    const interval = 60 / (bpm * rate);
+    const first = Math.ceil(startSec / interval) * interval;
+    for (let t = first, i = Math.round(first / interval); t < total; t += interval, i++) {
+      const accent = i % beatsPerBar === 0;
+      Tone.Transport.scheduleOnce(() => c.triggerAttackRelease(accent ? "C6" : "C5", "32n"), t - startSec);
+    }
+  }
+
+  Tone.Transport.scheduleOnce(() => onEnd(), Math.max(0, total - startSec) + 0.1);
   Tone.Transport.start();
 }
 
