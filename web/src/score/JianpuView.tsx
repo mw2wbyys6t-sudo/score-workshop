@@ -63,6 +63,18 @@ export default function JianpuView({ score, partIndex = 0, onSelect, selected, e
     </text>
   );
 
+  // 当前小节高亮
+  const bpb = score.time_sig.beats;
+  const curMeasure = playheadBeats != null ? Math.min(Math.floor(playheadBeats / bpb), measures.length - 1) : null;
+  {
+    let mx = 40;
+    measures.forEach((m, mi) => {
+      const w = m.elements.length * CELL + CELL * 0.5;
+      if (curMeasure === mi) out.push(<rect key={key++} x={mx - 14} y={24} width={w} height={70} rx={8} fill={C.primarySoft} opacity={0.5} />);
+      mx += w;
+    });
+  }
+
   measures.forEach((m, mi) => {
     m.elements.forEach((el, ei) => {
       const { under, dashes, dot } = durationLines(el.duration_divisions);
@@ -114,6 +126,9 @@ export default function JianpuView({ score, partIndex = 0, onSelect, selected, e
       }
       if (dot) group.push(<circle key={key++} cx={gx + 14} cy={cy - 8} r={2.4} fill={C.ink} />);
       if (isEdited) group.push(<circle key={key++} cx={gx + 16} cy={30} r={3} fill={C.amber} />);
+      if (el.tie_start && !el.is_rest) {
+        group.push(<path key={key++} d={`M ${gx} 34 Q ${gx + CELL / 2} 24 ${gx + CELL} 34`} fill="none" stroke={C.ink} strokeWidth={1.4} />);
+      }
 
       out.push(
         <g

@@ -30,6 +30,17 @@ export async function fetchScore(file: File, opts: ScoreOpts = {}): Promise<Scor
   return res.json();
 }
 
+export async function fetchFingering(score: MusicalScore, instrument: "guitar" | "piano"): Promise<ElementFingering[][]> {
+  const res = await fetch("/api/fingering", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ score, instrument }),
+  });
+  if (!res.ok) throw new Error(`fingering failed: ${res.status}`);
+  const d = await res.json();
+  return d.fingering;
+}
+
 export async function fetchHealth(): Promise<{ status: string }> {
   const res = await fetch("/api/health");
   if (!res.ok) throw new Error(`health failed: ${res.status}`);

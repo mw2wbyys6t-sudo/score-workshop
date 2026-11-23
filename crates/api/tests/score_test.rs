@@ -94,6 +94,30 @@ async fn score_endpoint_piano_fingering() {
 }
 
 #[tokio::test]
+async fn fingering_endpoint_recomputes_from_score() {
+    let app = score_api::app(&models_dir());
+    let score = serde_json::json!({
+        "time_sig": {"beats":4,"beat_type":4}, "key_fifths":0, "divisions":12, "meter_source":"user",
+        "parts": [{"id":"P1","name":"Guitar","measures":[{"number":1,"elements":[
+            {"pitches":[60],"duration_divisions":12,"note_type":"quarter","dots":0,"is_rest":false,"tie_start":false,"tie_stop":false,"chord":false,"tuplet":null}
+        ]}]}]
+    });
+    let req = Request::builder()
+        .method("POST")
+        .uri("/api/fingering")
+        .header("content-type", "application/json")
+        .body(Body::from(serde_json::json!({"score":score,"instrument":"guitar"}).to_string()))
+        .unwrap();
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), 200);
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let n = &v["fingering"][0][0]["notes"][0];
+    assert_eq!(n["midi"].as_u64().unwrap(), 60);
+    assert!(n["string"].as_u64().unwrap() >= 1);
+}
+
+#[tokio::test]
 async fn score_endpoint_meter_defaults_when_not_given() {
     let app = score_api::app(&models_dir());
     let wav = std::fs::read(fixture("beat.wav")).unwrap();

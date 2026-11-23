@@ -9,7 +9,7 @@ import EditPanel from "./components/EditPanel";
 import FingeringPanel from "./components/FingeringPanel";
 import FollowPanel from "./components/FollowPanel";
 import { useFollow } from "./lib/useFollow";
-import { fetchScore } from "./lib/api";
+import { fetchScore, fetchFingering } from "./lib/api";
 import { decodeToMonoWav, computePeaks } from "./lib/waveform";
 import { playScore, playNote, stop, setVolume, transportSeconds } from "./lib/player";
 import { shiftPitch, cycleDuration, deleteElement, editKey, flatElementIndex } from "./score/scoreEdit";
@@ -67,6 +67,16 @@ export default function App() {
       if (!e.is_rest) for (const q of e.pitches) { mn = Math.min(mn, q); mx = Math.max(mx, q); }
     return mx === 0 ? { low: 48, high: 84 } : { low: mn, high: mx };
   }, [score]);
+
+  // 编辑/undo/redo 后重算指法（Rust 同算法），TAB/3D/指法面板同步
+  useEffect(() => {
+    if (!score) return;
+    let on = true;
+    const t = setTimeout(() => {
+      fetchFingering(score, instrument).then((f) => { if (on) setFingering(f); }).catch(() => {});
+    }, 150);
+    return () => { on = false; clearTimeout(t); };
+  }, [score, instrument]);
 
   useEffect(() => () => stopPlayback(), []);
 

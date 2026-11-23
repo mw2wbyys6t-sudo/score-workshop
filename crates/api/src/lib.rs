@@ -25,6 +25,7 @@ pub fn app(models_dir: &str) -> Router {
         .route("/api/health", get(health))
         .route("/api/transcribe", post(transcribe_handler))
         .route("/api/score", post(score_handler))
+        .route("/api/fingering", post(fingering_handler))
         .layer(DefaultBodyLimit::max(50 * 1024 * 1024))
         .with_state(state)
 }
@@ -225,7 +226,13 @@ async fn score_handler(
     } else {
         None
     };
-    let fingering: Vec<Vec<score_core::ElementFingering>> = score
+    let fingering = fingering_for(&score, &instrument);
+    Ok(Json(ScoreResponse { score, musicxml, beat, fingering }))
+}
+
+/// 逐 Part 指法（Rust 单一算法来源），供 /api/score 与 /api/fingering 共用。
+fn fingering_for(score: &score_core::MusicalScore, instrument: &str) -> Vec<Vec<score_core::ElementFingering>> {
+    score
         .parts
         .iter()
         .map(|p| {
@@ -240,6 +247,24 @@ async fn score_handler(
                 score_fingering::guitar_score(&elems)
             }
         })
-        .collect();
-    Ok(Json(ScoreResponse { score, musicxml, beat, fingering }))
+        .collect()
+}
+
+#[derive(serde::Deserialize)]
+struct FingeringReq {
+    score: score_core::MusicalScore,
+    #[serde(default = "default_guitar")]
+    instrument: String,
+}
+fn default_guitar() -> String {
+    "guitar".into()
+}
+#[derive(serde::Serialize)]
+struct FingeringResp {
+    fingering: Vec<Vec<score_core::ElementFingering>>,
+}
+
+/// 编辑后重算指法（不重转录音频），保证 TAB/3D/指法面板与谱面同步。
+async fn fingering_handler(Json(req): Json<FingeringReq>) -> Result<Json<FingeringResp>, ApiError> {
+    Ok(Json(FingeringResp { fingering: fingering_for(&req.score, &req.instrument) }))
 }

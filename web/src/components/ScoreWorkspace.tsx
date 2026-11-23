@@ -55,7 +55,7 @@ export default function ScoreWorkspace({ score, onSelect, selected, editedKeys, 
         }}
       >
         {tab === "staff" ? (
-          <StaffView score={shown} playheadBeats={playheadBeats} />
+          <StaffView score={shown} playheadBeats={playheadBeats} selected={selected} />
         ) : tab === "jianpu" ? (
           <JianpuView score={shown} partIndex={activePart} onSelect={onSelect} selected={selected} editedKeys={editedKeys} playheadBeats={playheadBeats} />
         ) : (
