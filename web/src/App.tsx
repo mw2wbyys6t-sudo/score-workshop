@@ -99,7 +99,7 @@ export default function App() {
       await playScore(score, bpm, (m) => setActiveNotes(m), () => {
         if (loopRef.current) startPlayback(0);
         else stopPlayback();
-      }, { rate, volume, startSec: from, metronome, beatsPerBar: score.time_sig.beats });
+      }, { rate, volume, startSec: from, metronome, beatsPerBar: score.time_sig.beats, instrument });
       if (timer.current) window.clearInterval(timer.current);
       timer.current = window.setInterval(() => setPlayhead(from + transportSeconds()), 100);
     } catch (e) {
@@ -244,7 +244,7 @@ export default function App() {
     }
   }
 
-  function handlePick(midi: number) { setActiveNotes([midi]); playNote(midi); }
+  function handlePick(midi: number) { setActiveNotes([midi]); playNote(midi, instrument); }
   function handleSelect(p: number, m: number, e: number) {
     setSel({ p, m, e });
     if (!isPlaying && !followActive) {

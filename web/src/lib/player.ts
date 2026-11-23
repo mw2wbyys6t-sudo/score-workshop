@@ -1,16 +1,44 @@
 import * as Tone from "tone";
 import type { MusicalScore } from "../types";
 
-let synth: Tone.PolySynth | null = null;
-let click: Tone.Synth | null = null;
+export type Instrument = "guitar" | "piano";
 
-function ensureSynth(): Tone.PolySynth {
-  if (!synth) {
-    synth = new Tone.PolySynth(Tone.Synth).toDestination();
-    synth.maxPolyphony = 16;
+// 钢琴：击弦衰减音色（三角波+快速衰减包络）
+let piano: Tone.PolySynth | null = null;
+function ensurePiano(): Tone.PolySynth {
+  if (!piano) {
+    piano = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: "triangle" },
+      envelope: { attack: 0.002, decay: 1.3, sustain: 0.06, release: 0.5 },
+    }).toDestination();
+    piano.maxPolyphony = 16;
   }
-  return synth;
+  return piano;
 }
+
+// 吉他：Karplus-Strong 拨弦（PluckSynth 池，支持和弦）
+let plucks: Tone.PluckSynth[] = [];
+let pluckGain: Tone.Gain | null = null;
+let rr = 0;
+function ensurePlucks(): Tone.PluckSynth[] {
+  if (!plucks.length) {
+    pluckGain = new Tone.Gain(0.9).toDestination();
+    for (let i = 0; i < 8; i++) {
+      const p = new Tone.PluckSynth({ attackNoise: 1.2, dampening: 4200, resonance: 0.985 });
+      p.connect(pluckGain);
+      plucks.push(p);
+    }
+  }
+  return plucks;
+}
+function nextPluck(): Tone.PluckSynth {
+  const ps = ensurePlucks();
+  const p = ps[rr % ps.length];
+  rr++;
+  return p;
+}
+
+let click: Tone.Synth | null = null;
 function ensureClick(): Tone.Synth {
   if (!click) {
     click = new Tone.Synth({ oscillator: { type: "square" }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 } }).toDestination();
@@ -23,13 +51,26 @@ export function midiToNote(midi: number): string {
   return Tone.Frequency(midi, "midi").toNote();
 }
 
-export async function playNote(midi: number) {
+function trigger(midi: number, dur: number, instrument: Instrument, time?: number) {
+  if (instrument === "guitar") {
+    const p = nextPluck();
+    const t = time ?? Tone.now();
+    p.triggerAttack(midiToNote(midi), t);
+    p.triggerRelease(t + dur);
+  } else {
+    ensurePiano().triggerAttackRelease(midiToNote(midi), dur, time);
+  }
+}
+
+export async function playNote(midi: number, instrument: Instrument = "piano") {
   await Tone.start();
-  ensureSynth().triggerAttackRelease(midiToNote(midi), "8n");
+  trigger(midi, 0.5, instrument);
 }
 
 export function setVolume(v: number) {
-  ensureSynth().volume.value = Tone.gainToDb(Math.min(1, Math.max(0, v)));
+  const db = Tone.gainToDb(Math.min(1, Math.max(0, v)));
+  ensurePiano().volume.value = db;
+  if (pluckGain) pluckGain.gain.value = Math.min(1, Math.max(0, v));
 }
 
 export interface PlayOpts {
@@ -38,9 +79,9 @@ export interface PlayOpts {
   startSec?: number;
   metronome?: boolean;
   beatsPerBar?: number;
+  instrument?: Instrument;
 }
 
-// 播放整谱：单一 Transport 时间源，合并全 Part 事件 + 高亮边界 + 节拍器。
 export async function playScore(
   score: MusicalScore,
   bpm: number,
@@ -48,11 +89,10 @@ export async function playScore(
   onEnd: () => void,
   opts: PlayOpts = {},
 ) {
-  const { rate = 1, volume = 0.9, startSec = 0, metronome = false, beatsPerBar = 4 } = opts;
+  const { rate = 1, volume = 0.9, startSec = 0, metronome = false, beatsPerBar = 4, instrument = "piano" } = opts;
   await Tone.start();
   stop();
-  const s = ensureSynth();
-  s.volume.value = Tone.gainToDb(Math.min(1, Math.max(0, volume)));
+  setVolume(volume);
   const secPerDiv = 60 / (bpm * rate) / score.divisions;
 
   const events: { at: number; dur: number; pitches: number[] }[] = [];
@@ -72,7 +112,9 @@ export async function playScore(
     if (e.at + e.dur <= startSec) continue;
     const at = Math.max(0, e.at - startSec);
     const dur = e.at < startSec ? e.at + e.dur - startSec : e.dur;
-    Tone.Transport.scheduleOnce(() => s.triggerAttackRelease(e.pitches.map(midiToNote), dur * 0.95), at);
+    Tone.Transport.scheduleOnce(() => {
+      for (const m of e.pitches) trigger(m, dur * 0.95, instrument);
+    }, at);
   }
   const bounds = [...new Set([startSec, ...events.map((e) => e.at), ...events.map((e) => e.at + e.dur)])]
     .filter((b) => b >= startSec)
@@ -99,7 +141,7 @@ export async function playScore(
 export function stop() {
   Tone.Transport.stop();
   Tone.Transport.cancel();
-  synth?.releaseAll();
+  piano?.releaseAll();
 }
 
 export function transportSeconds(): number {
