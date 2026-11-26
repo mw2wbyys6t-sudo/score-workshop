@@ -62,7 +62,7 @@ export default function Waveform({ peaks, duration, beat, playhead = null, onSee
               return (
                 <g key={t}>
                   <line x1={x} x2={x} y1={H} y2={H + 4} stroke={C.ink3} strokeWidth={1} />
-                  <text x={x + 3} y={H + 13} fontSize={9} fill={C.ink3}>{t}s</text>
+                  <text x={x + 3} y={H + 13} fontSize={9} fill={C.ink2}>{t}s</text>
                 </g>
               );
             })}
@@ -71,7 +71,7 @@ export default function Waveform({ peaks, duration, beat, playhead = null, onSee
             )}
           </svg>
         ) : (
-          <div style={{ height: H, display: "flex", alignItems: "center", justifyContent: "center", color: C.ink3, fontSize: 12 }}>
+          <div style={{ height: H, display: "flex", alignItems: "center", justifyContent: "center", color: C.ink2, fontSize: 12 }}>
             波形（上传后显示）
           </div>
         )}

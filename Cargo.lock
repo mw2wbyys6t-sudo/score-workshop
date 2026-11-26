@@ -1361,6 +1361,7 @@ dependencies = [
  "musicxml",
  "score-beat",
  "score-core",
+ "score-fingering",
  "score-quantize",
  "score-transcribe",
  "serde",
@@ -1407,8 +1408,8 @@ name = "score-transcribe"
 version = "0.1.0"
 dependencies = [
  "basic-pitch-rs",
- "hound",
  "score-core",
+ "symphonia",
 ]
 
 [[package]]

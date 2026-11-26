@@ -1,0 +1,1453 @@
+{
+  "source": "Rust /api/fingering on built-in Jasmine score",
+  "fingering": {
+    "guitar": [
+      [
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": 2,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": 1,
+              "fret": 5,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": 1,
+              "fret": 8,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": 1,
+              "fret": 5,
+              "finger": 3
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": 1,
+              "fret": 5,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": 1,
+              "fret": 8,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 74,
+              "string": 1,
+              "fret": 10,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 76,
+              "string": 1,
+              "fret": 12,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 74,
+              "string": 1,
+              "fret": 10,
+              "finger": 3
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": 1,
+              "fret": 8,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": 1,
+              "fret": 5,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": 1,
+              "fret": 8,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": 1,
+              "fret": 5,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": 1,
+              "fret": 8,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 74,
+              "string": 1,
+              "fret": 10,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 76,
+              "string": 1,
+              "fret": 12,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": 1,
+              "fret": 8,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": 1,
+              "fret": 5,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": 2,
+              "fret": 3,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": 2,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": 2,
+              "fret": 1,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 57,
+              "string": 3,
+              "fret": 2,
+              "finger": 3
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": 2,
+              "fret": 1,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": 2,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": 2,
+              "fret": 1,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": 2,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 3
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": 1,
+              "fret": 5,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": 1,
+              "fret": 8,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": 1,
+              "fret": 5,
+              "finger": 3
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": 2,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": 1,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": 2,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": 2,
+              "fret": 1,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": 2,
+              "fret": 1,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": 2,
+              "fret": 3,
+              "finger": 3
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 57,
+              "string": 3,
+              "fret": 2,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": 2,
+              "fret": 1,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": 2,
+              "fret": 3,
+              "finger": 3
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": 2,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": 1,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": 2,
+              "fret": 1,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": 2,
+              "fret": 3,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": 2,
+              "fret": 1,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 57,
+              "string": 3,
+              "fret": 2,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": 2,
+              "fret": 1,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": 2,
+              "fret": 1,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 57,
+              "string": 3,
+              "fret": 2,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 55,
+              "string": 3,
+              "fret": 0,
+              "finger": 1
+            }
+          ]
+        }
+      ]
+    ],
+    "piano": [
+      [
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": null,
+              "fret": null,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": null,
+              "fret": null,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": null,
+              "fret": null,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 74,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 76,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 74,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": null,
+              "fret": null,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": null,
+              "fret": null,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 74,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 76,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": null,
+              "fret": null,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 57,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": null,
+              "fret": null,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 72,
+              "string": null,
+              "fret": null,
+              "finger": 5
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 69,
+              "string": null,
+              "fret": null,
+              "finger": 4
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 67,
+              "string": null,
+              "fret": null,
+              "finger": 2
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 57,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 64,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 62,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 57,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 60,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 57,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "midi": 55,
+              "string": null,
+              "fret": null,
+              "finger": 1
+            }
+          ]
+        }
+      ]
+    ]
+  }
+}

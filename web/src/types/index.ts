@@ -1,6 +1,8 @@
 export type { MusicalScore } from "./MusicalScore";
 export type { Measure } from "./Measure";
-export type { ScoreElement } from "./ScoreElement";
+import type { ScoreElement as GeneratedScoreElement } from "./ScoreElement";
+export type { GeneratedScoreElement };
+export type ScoreElement = GeneratedScoreElement & { velocity?: number };
 export type { Part } from "./Part";
 export type { TimeSig } from "./TimeSig";
 export type { Tuplet } from "./Tuplet";

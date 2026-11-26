@@ -1,4 +1,6 @@
 import type { MusicalScore, BeatInfo, ElementFingering } from "../types";
+import type { TranscriptionInstrument } from "./instrument";
+import type { MusicProject } from "./musicIr";
 
 export interface ScoreResponse {
   score: MusicalScore;
@@ -13,7 +15,7 @@ export interface ScoreOpts {
   format?: string;
   amp?: number;
   mergeMs?: number;
-  instrument?: "guitar" | "piano";
+  instrument?: TranscriptionInstrument;
 }
 
 export async function fetchScore(file: File, opts: ScoreOpts = {}): Promise<ScoreResponse> {
@@ -30,7 +32,7 @@ export async function fetchScore(file: File, opts: ScoreOpts = {}): Promise<Scor
   return res.json();
 }
 
-export async function fetchFingering(score: MusicalScore, instrument: "guitar" | "piano"): Promise<ElementFingering[][]> {
+export async function fetchFingering(score: MusicalScore, instrument: TranscriptionInstrument): Promise<ElementFingering[][]> {
   const res = await fetch("/api/fingering", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -41,8 +43,56 @@ export async function fetchFingering(score: MusicalScore, instrument: "guitar" |
   return d.fingering;
 }
 
+export async function fetchMusicXml(score: MusicalScore): Promise<string> {
+  const res = await fetch("/api/musicxml", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ score }),
+  });
+  if (!res.ok) throw new Error(`musicxml failed: ${res.status} ${await res.text()}`);
+  const d = await res.json();
+  return d.musicxml;
+}
+
 export async function fetchHealth(): Promise<{ status: string }> {
   const res = await fetch("/api/health");
   if (!res.ok) throw new Error(`health failed: ${res.status}`);
   return res.json();
+}
+export interface ProjectSummary {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
+export interface ProjectSaveResponse {
+  id: string;
+  updatedAt: string;
+}
+
+/** 后端项目持久化（additive）：POST /api/project 保存完整 MusicProject IR。 */
+export async function postProject(project: MusicProject): Promise<ProjectSaveResponse> {
+  const res = await fetch("/api/project", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(project),
+  });
+  if (!res.ok) throw new Error(`project save failed: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+/** GET /api/project?id=… 恢复项目；404 → null。 */
+export async function fetchProject(id: string): Promise<MusicProject | null> {
+  const res = await fetch(`/api/project?id=${encodeURIComponent(id)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`project load failed: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+/** GET /api/project（无 id）列出已保存项目摘要。 */
+export async function fetchProjectList(): Promise<ProjectSummary[]> {
+  const res = await fetch("/api/project");
+  if (!res.ok) throw new Error(`project list failed: ${res.status} ${await res.text()}`);
+  const d = await res.json();
+  return d.projects;
 }

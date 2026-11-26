@@ -36,7 +36,7 @@ export default function TabView({ score, partIndex = 0, fingering, onSelect, sel
   // 六条弦线（1=高音E 在上）
   for (let s = 0; s < 6; s++) {
     out.push(<line key={key++} x1={30} x2={width - 20} y1={TOP + s * LINE_GAP} y2={TOP + s * LINE_GAP} stroke={C.ink3} strokeWidth={1} />);
-    out.push(<text key={key++} x={12} y={TOP + s * LINE_GAP + 4} fontSize={10} fill={C.ink3}>{["e", "B", "G", "D", "A", "E"][s]}</text>);
+    out.push(<text key={key++} x={12} y={TOP + s * LINE_GAP + 4} fontSize={10} fill={C.ink2}>{["e", "B", "G", "D", "A", "E"][s]}</text>);
   }
 
   let cursorX: number | null = null;

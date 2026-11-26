@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { MusicalScore } from "../types";
+import type { BeatInfo, MusicalScore } from "../types";
 import { detectPitch, pitchToMidi } from "./pitch";
-import { buildTargets, feed, initFollow, type FollowState, type Target } from "./follow";
+import { buildTargets, feed, initFollow, type FollowState, type FollowTolerance, type Target } from "./follow";
 
 export interface FollowApi {
   state: FollowState;
@@ -11,13 +11,24 @@ export interface FollowApi {
   listening: boolean;
 }
 
-export function useFollow(score: MusicalScore | null, active: boolean): FollowApi {
-  const targets = useMemo(() => (score ? buildTargets(score) : []), [score]);
+export interface FollowOptions {
+  /** 提供 beat（bpm>0）时目标携带期望 onset/时值，启用节奏/时值判定。 */
+  beat?: BeatInfo | null;
+  /** 播放速度（缩放期望 onset），默认 1。 */
+  rate?: number;
+  tolerance?: FollowTolerance;
+}
+
+export function useFollow(score: MusicalScore | null, active: boolean, opts: FollowOptions = {}): FollowApi {
+  const { beat = null, rate = 1, tolerance } = opts;
+  const targets = useMemo(() => (score ? buildTargets(score, beat, rate) : []), [score, beat, rate]);
   const [state, setState] = useState<FollowState>(initFollow);
   const [error, setError] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const ref = useRef({ state: initFollow(), targets, pushed: initFollow() });
   ref.current.targets = targets;
+  const toleranceRef = useRef(tolerance);
+  toleranceRef.current = tolerance;
 
   useEffect(() => {
     if (!active) {
@@ -55,10 +66,14 @@ export function useFollow(score: MusicalScore | null, active: boolean): FollowAp
           an.getFloatTimeDomainData(buf);
           const hz = detectPitch(buf, ctx!.sampleRate);
           const midi = hz != null ? pitchToMidi(hz) : null;
-          const next = feed(ref.current.state, ref.current.targets, midi, performance.now());
+          const next = feed(ref.current.state, ref.current.targets, midi, performance.now(), toleranceRef.current);
           ref.current.state = next;
           const p = ref.current.pushed;
-          if (next.index !== p.index || next.hits !== p.hits || next.misses !== p.misses || next.last !== p.last || next.done !== p.done) {
+          if (
+            next.index !== p.index || next.hits !== p.hits || next.misses !== p.misses ||
+            next.last !== p.last || next.done !== p.done ||
+            next.durationOk !== p.durationOk || next.durationOff !== p.durationOff
+          ) {
             ref.current.pushed = next;
             setState(next);
           }

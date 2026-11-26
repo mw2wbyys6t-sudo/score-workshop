@@ -48,7 +48,7 @@ export default function EditPanel({ sel, score, onShift, onCycle, onDelete, onUn
           {btn("删除", onDelete, false, C.accent)}
         </>
       ) : (
-        <span style={{ fontSize: 12, color: C.ink3 }}>点简谱音符以编辑</span>
+        <span style={{ fontSize: 12, color: C.ink2 }}>点简谱音符以编辑</span>
       )}
       <div style={{ width: 1.5, height: 18, background: C.line }} />
       {btn("撤销", onUndo, !canUndo)}

@@ -11,8 +11,10 @@ export const C = {
   primarySoft: "#EEF0FF",
   accent: "#FF5C7A",
   accentSoft: "#FFE9EE",
+  accentText: "#BE123C",
   success: "#10B981",
   successSoft: "#E7F8F2",
+  successText: "#047857",
   violet: "#8B5CF6",
   violetSoft: "#F1EBFF",
   amber: "#F59E0B",
@@ -21,6 +23,10 @@ export const C = {
   woodDark: "#A9763F",
   metal: "#DCE0EC",
   metalDark: "#98A0B8",
+  glass: "rgba(255,255,255,.72)",
+  stageBackdrop:
+    "radial-gradient(70% 60% at 18% 0%, rgba(99,102,241,.10) 0%, transparent 60%), radial-gradient(60% 50% at 85% 10%, rgba(139,92,246,.08) 0%, transparent 60%), #F8F9FF",
+  brandBand: "linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)",
 } as const;
 
 export const radius = { card: 20, control: 12, pill: 999 } as const;
