@@ -39,8 +39,8 @@ export interface SampleVoice {
 }
 
 export interface SampleBankDependencies {
-  loadManifest(instrument: Instrument): Promise<unknown>;
-  loadBuffer(url: string, expectedSha256: string): Promise<Tone.ToneAudioBuffer>;
+  loadManifest(instrument: Instrument, signal?: AbortSignal): Promise<unknown>;
+  loadBuffer(url: string, expectedSha256: string, signal?: AbortSignal): Promise<Tone.ToneAudioBuffer>;
   createPlayer(buffer: Tone.ToneAudioBuffer): SampleVoice;
   createMaster(): SampleMaster;
   createToneGraph(master: SampleMaster): SampleToneGraph;
@@ -50,8 +50,8 @@ export interface SampleBankDependencies {
   bufferBytes?(buffer: Tone.ToneAudioBuffer): number;
 }
 
-export async function loadVerifiedBuffer(url: string, expectedSha256: string): Promise<Tone.ToneAudioBuffer> {
-  const response = await fetch(`/samples/${url}`);
+export async function loadVerifiedBuffer(url: string, expectedSha256: string, signal?: AbortSignal): Promise<Tone.ToneAudioBuffer> {
+  const response = await fetch(`/samples/${url}`, { signal });
   if (!response.ok) throw new Error(`采样文件加载失败：${url}（HTTP ${response.status}）`);
   const bytes = await response.arrayBuffer();
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -63,8 +63,8 @@ export async function loadVerifiedBuffer(url: string, expectedSha256: string): P
   return new Tone.ToneAudioBuffer(decoded);
 }
 
-export async function loadSampleManifest(instrument: Instrument): Promise<unknown> {
-  const response = await fetch(`/samples/${instrument}.json`);
+export async function loadSampleManifest(instrument: Instrument, signal?: AbortSignal): Promise<unknown> {
+  const response = await fetch(`/samples/${instrument}.json`, { signal });
   if (!response.ok) throw new Error(`采样清单加载失败：${instrument}.json（HTTP ${response.status}）`);
   try {
     return await response.json();
@@ -154,11 +154,19 @@ export function createSampleBank(overrides: Partial<SampleBankDependencies> = {}
   const buffers = new Map<Instrument, Map<string, Tone.ToneAudioBuffer>>();
   const cursors = new Map<Instrument, Map<string, number>>();
   const pending = new Map<Instrument, Promise<void>>();
+  const pendingReloads = new Map<string, Promise<Tone.ToneAudioBuffer>>();
+  const operations = new Set<AbortController>();
   const listeners = new Set<() => void>();
   const voices = new Set<SampleVoice>();
   // 活跃发声计数：正在播放的采样不被 LRU 淘汰（避免 dispose 影响发声）。
   const activeByBuffer = new Map<Tone.ToneAudioBuffer, number>();
   const voiceBuffers = new Map<SampleVoice, Tone.ToneAudioBuffer>();
+  const disposedBuffers = new WeakSet<Tone.ToneAudioBuffer>();
+  const disposeBuffer = (buffer: Tone.ToneAudioBuffer) => {
+    if (disposedBuffers.has(buffer)) return;
+    disposedBuffers.add(buffer);
+    buffer.dispose?.();
+  };
   const retainBuffer = (buffer: Tone.ToneAudioBuffer) => {
     activeByBuffer.set(buffer, (activeByBuffer.get(buffer) ?? 0) + 1);
   };
@@ -175,7 +183,7 @@ export function createSampleBank(overrides: Partial<SampleBankDependencies> = {}
     capacity: config.cacheBudgetBytes ?? DEFAULT_CACHE_BUDGET_BYTES,
     onEvict: (_key, entry) => {
       buffers.get(entry.instrument)?.delete(entry.path);
-      entry.buffer.dispose?.();
+      disposeBuffer(entry.buffer);
     },
     canEvict: (_key, entry) => (activeByBuffer.get(entry.buffer) ?? 0) === 0,
   });
@@ -220,22 +228,30 @@ export function createSampleBank(overrides: Partial<SampleBankDependencies> = {}
     const existing = pending.get(instrument);
     if (existing) return existing;
     const loadGeneration = generation;
+    const controller = new AbortController();
+    operations.add(controller);
     clearBank(instrument);
     const bankBuffers = new Map<string, Tone.ToneAudioBuffer>();
     buffers.set(instrument, bankBuffers);
     update(instrument, { state: "loading", loaded: 0, total: 0, error: null });
+    // 状态监听器可能同步 stop 并重试；旧 load 不得继续启动请求或覆盖新 pending。
+    if (loadGeneration !== generation || controller.signal.aborted) {
+      operations.delete(controller);
+      if (buffers.get(instrument) === bankBuffers) clearBank(instrument);
+      return;
+    }
     let operation: Promise<void> | undefined;
     operation = (async () => {
       try {
-        const manifest = validateManifest(await dependencies.loadManifest(instrument));
+        const manifest = validateManifest(await dependencies.loadManifest(instrument, controller.signal));
         if (manifest.instrument !== instrument) throw new Error(`采样清单乐器不匹配：期望 ${instrument}，实际 ${manifest.instrument}`);
         if (loadGeneration !== generation) return;
         const paths = [...new Set(Object.keys(manifest.checksums))];
         update(instrument, { total: paths.length });
         let count = 0;
         for (const path of paths) {
-          const buffer = await dependencies.loadBuffer(path, manifest.checksums[path]);
-          if (loadGeneration !== generation) { buffer.dispose?.(); return; }
+          const buffer = await dependencies.loadBuffer(path, manifest.checksums[path], controller.signal);
+          if (loadGeneration !== generation) { disposeBuffer(buffer); return; }
           bankBuffers.set(path, buffer);
           cache.set(cacheKey(instrument, path), { instrument, path, buffer }, dependencies.bufferBytes!(buffer));
           count += 1;
@@ -252,6 +268,8 @@ export function createSampleBank(overrides: Partial<SampleBankDependencies> = {}
         update(instrument, { state: "error", loaded: status(instrument).loaded, total: status(instrument).total, error: message });
         throw error;
       } finally {
+        operations.delete(controller);
+        if (loadGeneration !== generation && buffers.get(instrument) === bankBuffers) clearBank(instrument);
         if (pending.get(instrument) === operation) pending.delete(instrument);
       }
     })();
@@ -271,6 +289,34 @@ export function createSampleBank(overrides: Partial<SampleBankDependencies> = {}
     pickSample(manifest.groups, midi, velocity, new Map());
   };
 
+  const reload = (
+    instrument: Instrument,
+    path: string,
+    expectedSha256: string,
+    loadGeneration: number,
+    signal: AbortSignal,
+  ): Promise<Tone.ToneAudioBuffer> => {
+    const key = cacheKey(instrument, path);
+    const existing = pendingReloads.get(key);
+    if (existing) return existing;
+    let operation: Promise<Tone.ToneAudioBuffer>;
+    // Defer execution so the pending entry exists even if a dependency throws synchronously.
+    operation = Promise.resolve().then(async () => {
+      try {
+        const buffer = await dependencies.loadBuffer(path, expectedSha256, signal);
+        if (loadGeneration !== generation || signal.aborted) {
+          disposeBuffer(buffer);
+          throw new DOMException("采样加载已取消", "AbortError");
+        }
+        return buffer;
+      } finally {
+        if (pendingReloads.get(key) === operation) pendingReloads.delete(key);
+      }
+    });
+    pendingReloads.set(key, operation);
+    return operation;
+  };
+
   const play = async (
     instrument: Instrument,
     route: ToneRoute,
@@ -282,46 +328,60 @@ export function createSampleBank(overrides: Partial<SampleBankDependencies> = {}
     output?: Tone.ToneAudioNode,
   ) => {
     const playGeneration = generation;
-    await ensureReady(instrument);
-    if (playGeneration !== generation) return;
-    const manifest = manifests.get(instrument)!;
-    const bankBuffers = buffers.get(instrument)!;
-    const selection = pickSample(manifest.groups, midi, velocity, cursors.get(instrument)!, key);
-    let buffer = bankBuffers.get(selection.variant);
-    if (buffer) {
-      cache.touch(cacheKey(instrument, selection.variant));
-    } else {
-      // LRU 已淘汰：按需重新加载并重新校验 SHA-256（失败即停语义不变）。
-      buffer = await dependencies.loadBuffer(selection.variant, manifest.checksums[selection.variant]);
-      if (playGeneration !== generation) { buffer.dispose?.(); return; }
-      bankBuffers.set(selection.variant, buffer);
-      cache.set(cacheKey(instrument, selection.variant), { instrument, path: selection.variant, buffer }, dependencies.bufferBytes!(buffer));
-    }
-    if (!Number.isFinite(duration) || duration <= 0) throw new Error("采样持续时间必须大于 0");
-    // output 缺省走银行共享音色图；多轨混音时传入每轨 Gain/Pan 链路的输入节点。
-    const input = output ?? tone.input(route);
-    const voiceBuffer = buffer;
-    const voice = dependencies.createPlayer(voiceBuffer);
-    voiceBuffers.set(voice, voiceBuffer);
-    retainBuffer(voiceBuffer);
-    voice.playbackRate = selection.playbackRate;
-    voice.connect(input);
-    voices.add(voice);
-    let cleaned = false;
-    const cleanup = () => {
-      if (cleaned) return;
-      cleaned = true;
-      voices.delete(voice);
-      releaseVoiceBuffer(voice);
-      voice.dispose();
-    };
-    voice.onstop(cleanup);
+    const controller = new AbortController();
+    operations.add(controller);
     try {
-      voice.start(time ?? dependencies.now(), 0, duration);
+      await ensureReady(instrument);
+      if (playGeneration !== generation || controller.signal.aborted) return;
+      const manifest = manifests.get(instrument)!;
+      const bankBuffers = buffers.get(instrument)!;
+      const selection = pickSample(manifest.groups, midi, velocity, cursors.get(instrument)!, key);
+      let buffer = bankBuffers.get(selection.variant);
+      if (buffer) {
+        cache.touch(cacheKey(instrument, selection.variant));
+      } else {
+        // LRU 已淘汰：同 key 共享在途重载，完成后只插入一次，避免覆盖窗口重复下载/释放。
+        buffer = await reload(instrument, selection.variant, manifest.checksums[selection.variant], playGeneration, controller.signal);
+        if (playGeneration !== generation || controller.signal.aborted) {
+          disposeBuffer(buffer);
+          return;
+        }
+        if (bankBuffers.get(selection.variant) !== buffer) {
+          bankBuffers.set(selection.variant, buffer);
+          cache.set(cacheKey(instrument, selection.variant), { instrument, path: selection.variant, buffer }, dependencies.bufferBytes!(buffer));
+        }
+      }
+      if (!Number.isFinite(duration) || duration <= 0) throw new Error("采样持续时间必须大于 0");
+      // output 缺省走银行共享音色图；多轨混音时传入每轨 Gain/Pan 链路的输入节点。
+      const input = output ?? tone.input(route);
+      const voiceBuffer = buffer;
+      const voice = dependencies.createPlayer(voiceBuffer);
+      voiceBuffers.set(voice, voiceBuffer);
+      retainBuffer(voiceBuffer);
+      voice.playbackRate = selection.playbackRate;
+      voice.connect(input);
+      voices.add(voice);
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        voices.delete(voice);
+        releaseVoiceBuffer(voice);
+        voice.dispose();
+      };
+      voice.onstop(cleanup);
+      try {
+        voice.start(time ?? dependencies.now(), 0, duration);
+      } catch (error) {
+        voices.delete(voice);
+        cleanup();
+        throw error;
+      }
     } catch (error) {
-      voices.delete(voice);
-      cleanup();
+      if (playGeneration !== generation || controller.signal.aborted) return;
       throw error;
+    } finally {
+      operations.delete(controller);
     }
   };
 
@@ -339,12 +399,17 @@ export function createSampleBank(overrides: Partial<SampleBankDependencies> = {}
     },
     async playDrumSample(piece, technique, velocity, duration, time, output) {
       const playGeneration = generation;
-      await ensureReady("drums");
-      if (playGeneration !== generation) return;
-      const group = manifests.get("drums")!.groups.find((candidate) => candidate.piece === piece && candidate.technique === technique);
-      if (!group) throw new Error(`架子鼓没有该演奏法：${piece}/${technique}`);
-      const route = getDrumToneRoute(piece, technique);
-      await play("drums", route, group.layers[0].low, velocity, duration, time, group.key, output);
+      try {
+        await ensureReady("drums");
+        if (playGeneration !== generation) return;
+        const group = manifests.get("drums")!.groups.find((candidate) => candidate.piece === piece && candidate.technique === technique);
+        if (!group) throw new Error(`架子鼓没有该演奏法：${piece}/${technique}`);
+        const route = getDrumToneRoute(piece, technique);
+        await play("drums", route, group.layers[0].low, velocity, duration, time, group.key, output);
+      } catch (error) {
+        if (playGeneration !== generation) return;
+        throw error;
+      }
     },
     setTonePreset(preset) {
       tone.setPreset(preset);
@@ -355,9 +420,11 @@ export function createSampleBank(overrides: Partial<SampleBankDependencies> = {}
     },
     stopSamples() {
       generation += 1;
+      for (const controller of [...operations]) controller.abort();
+      pending.clear();
+      pendingReloads.clear();
       dependencies.stopTransport();
       stopVoices();
-      pending.clear();
       for (const instrument of INSTRUMENTS) {
         if (status(instrument).state === "loading") update(instrument, idleStatus());
       }

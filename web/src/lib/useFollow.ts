@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BeatInfo, MusicalScore } from "../types";
 import { detectPitch, pitchToMidi } from "./pitch";
-import { buildTargets, feed, initFollow, type FollowState, type FollowTolerance, type Target } from "./follow";
+import { buildTargets, feed, initFollow, rearmFollow, type FollowState, type FollowTolerance, type Target } from "./follow";
 
 export interface FollowApi {
   state: FollowState;
@@ -9,6 +9,10 @@ export interface FollowApi {
   current: Target | null;
   error: string | null;
   listening: boolean;
+  /** 循环边界重开：保留累计统计，只清空单遍进度。 */
+  rearm: () => void;
+  /** 同步读取最新跟弹状态，供边界判定使用。 */
+  latest: () => FollowState;
 }
 
 export interface FollowOptions {
@@ -30,6 +34,15 @@ export function useFollow(score: MusicalScore | null, active: boolean, opts: Fol
   const toleranceRef = useRef(tolerance);
   toleranceRef.current = tolerance;
 
+  const rearm = useCallback(() => {
+    const next = rearmFollow(ref.current.state);
+    ref.current.state = next;
+    ref.current.pushed = next;
+    setState(next);
+  }, []);
+
+  const latest = useCallback(() => ref.current.state, []);
+
   useEffect(() => {
     if (!active) {
       setListening(false);
@@ -49,9 +62,16 @@ export function useFollow(score: MusicalScore | null, active: boolean, opts: Fol
         stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
         });
-        if (cancelled) return;
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         ctx = new AudioContext();
         await ctx.resume();
+        if (cancelled) {
+          if (ctx.state !== "closed") ctx.close();
+          return;
+        }
         const src = ctx.createMediaStreamSource(stream);
         const an = ctx.createAnalyser();
         an.fftSize = 2048;
@@ -80,6 +100,8 @@ export function useFollow(score: MusicalScore | null, active: boolean, opts: Fol
         };
         loop();
       } catch {
+        stream?.getTracks().forEach((t) => t.stop());
+        if (ctx && ctx.state !== "closed") ctx.close();
         if (!cancelled) setError("无法访问麦克风，请检查浏览器权限。");
       }
     })();
@@ -91,8 +113,15 @@ export function useFollow(score: MusicalScore | null, active: boolean, opts: Fol
       ctx?.close();
       setListening(false);
     };
-  }, [active, targets]);
+  }, [active]);
+
+  useEffect(() => {
+    if (!active) return;
+    ref.current.state = initFollow();
+    ref.current.pushed = initFollow();
+    setState(initFollow());
+  }, [active, score, beat]);
 
   const current = targets[state.index] ?? null;
-  return { state, targets, current, error, listening };
+  return { state, targets, current, error, listening, rearm, latest };
 }

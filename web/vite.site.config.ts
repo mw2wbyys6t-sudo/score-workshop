@@ -10,6 +10,8 @@ export default defineConfig({
   build: {
     outDir: "qoder-site-dist",
     emptyOutDir: true,
+    // 与本地构建一致：VexFlow 是独立懒加载的单入口 vendor，阈值对齐实测体积。
+    chunkSizeWarningLimit: 1300,
     rollupOptions: {
       output: {
         manualChunks(id) {

@@ -1,10 +1,17 @@
-import { Suspense, useEffect, useRef, useState, type ComponentRef } from "react";
-import * as THREE from "three";
-import { Canvas, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { Suspense, useState } from "react";
+import { Canvas } from "@react-three/fiber";
 import { INSTRUMENTS, type Instrument } from "../lib/instrument";
 import { groupOffset, focusPose, stageNotesFor, isRigActive, routePick, routeDrum, type StageFocus } from "../lib/ensembleLayout";
-import BandCharacterLayer from "../three/BandCharacterSprite";
+import { stageEnvConfig, type StageEnvMode } from "../lib/stageEnv";
+import type { StageQuality } from "../lib/stageLighting";
+import StageEnvironment from "../three/StageEnvironment";
+import StageEffects from "../three/StageEffects";
+import StageLighting from "../three/StageLighting";
+import CameraRig from "../three/CameraRig";
+import StageRenderPump from "../three/StageRenderPump";
+import BandCharacterLayer, { MicrophoneStand } from "../three/BandCharacterSprite";
+import StageParticles from "../three/StageParticles";
+import { particleQuality, readMotionEnvironment } from "../lib/stageParticles";
 import { StudioEnv, ModelBoundary } from "../three/stagePrimitives";
 import Fretboard from "../three/Fretboard";
 import Keyboard from "../three/Keyboard";
@@ -14,7 +21,6 @@ import BassModel, { BassFallback } from "../three/BassModel";
 import DrumKitModel, { DrumKitFallback } from "../three/DrumKitModel";
 import type { HiHatTechnique } from "../lib/drumKit";
 import type { ElementFingering } from "../types";
-import { C } from "../theme";
 import { isWebGLAvailable, WEBGL_UNSUPPORTED_MESSAGE, WEBGL_CONTEXT_LOST_MESSAGE } from "../lib/webgl";
 import WebGLFallback from "./WebGLFallback";
 
@@ -31,36 +37,27 @@ interface Props {
   /** 合奏播放时按乐器分发的可闻轨高亮；提供时所有乐器 rig 同时高亮。 */
   ensembleNotes?: Partial<Record<Instrument, number[]>>;
   onSelectInstrument?: (instrument: Instrument) => void;
+  envMode?: StageEnvMode;
+  quality?: StageQuality;
+  autoFollow?: boolean;
+  playing?: boolean;
+  /** 采样加载等重任务期间暂停待机环境帧，避免和主线程解码抢时间。 */
+  idle?: boolean;
 }
 
 const noopPick = async () => false;
 const noopDrum = async () => false;
 
-function FocusControls({ focus }: { focus: StageFocus }) {
-  const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const camera = useThree((s) => s.camera);
-  const size = useThree((s) => s.size);
-  useEffect(() => {
-    const pose = focusPose(focus);
-    const portraitBand = focus === "band" && size.width < size.height;
-    if (camera instanceof THREE.PerspectiveCamera) {
-      camera.fov = portraitBand ? 72 : 45;
-      camera.updateProjectionMatrix();
-    }
-    camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
-    if (controls.current) {
-      controls.current.target.set(pose.target[0], pose.target[1], pose.target[2]);
-      controls.current.update();
-    }
-  }, [focus, camera, size.width, size.height]);
-  return <OrbitControls ref={controls} enablePan={false} enableZoom={false} minPolarAngle={0.3} maxPolarAngle={1.35} />;
-}
-
-export default function EnsembleStage({ focus, audioInstrument, activeNotes, onPick, onDrum, fingering, hiHatTechnique, low, high, ensembleNotes, onSelectInstrument }: Props) {
+export default function EnsembleStage({ focus, audioInstrument, activeNotes, onPick, onDrum, fingering, hiHatTechnique, low, high, ensembleNotes, onSelectInstrument, envMode = "live", quality = "high", autoFollow = false, playing = false, idle = true }: Props) {
   // WebGL guard：不可用（含 SSR/node）时渲染中文 DOM 回退，不进入 Canvas（不白屏）。
   const [webglOk] = useState(isWebGLAvailable);
   const [contextLost, setContextLost] = useState(false);
   const [canvasKey, setCanvasKey] = useState(0);
+  const [motionQuality] = useState(() => particleQuality(readMotionEnvironment()));
+  const [degraded, setDegraded] = useState(false);
+  const effectiveQuality: StageQuality = quality === "low" || degraded ? "low" : "high";
+  const sparkQuality = effectiveQuality === "low" ? "off" : motionQuality;
+  const fog = stageEnvConfig(envMode).fog;
   if (!webglOk) return <WebGLFallback message={WEBGL_UNSUPPORTED_MESSAGE} />;
   if (contextLost) {
     return (
@@ -71,6 +68,12 @@ export default function EnsembleStage({ focus, audioInstrument, activeNotes, onP
     );
   }
   const noteInstrument: Instrument = audioInstrument ?? (focus === "band" ? "guitar" : focus);
+  const activeKinds = INSTRUMENTS.filter((i) => {
+    const count = ensembleNotes ? (ensembleNotes[i]?.length ?? 0) : focus === i ? activeNotes.length : 0;
+    return count > 0;
+  });
+  const activeCount = INSTRUMENTS.reduce((sum, i) => sum + (ensembleNotes ? (ensembleNotes[i]?.length ?? 0) : focus === i ? activeNotes.length : 0), 0);
+  const energy = Math.min(1, (activeCount + (activeKinds.includes("drums") ? 4 : 0)) / 12);
   const rig = (i: Instrument) => {
     const active = isRigActive(focus, i);
     const notes = stageNotesFor(focus === "band" ? noteInstrument : focus, i, activeNotes, ensembleNotes);
@@ -114,6 +117,8 @@ export default function EnsembleStage({ focus, audioInstrument, activeNotes, onP
   return (
     <Canvas
       key={canvasKey}
+      dpr={[1, 1.75]}
+      frameloop="demand"
       camera={{ position: focusPose(focus).position, fov: 45 }}
       onCreated={({ gl }) => {
         // 上下文丢失（驱动重置/内存不足）：preventDefault 允许恢复，切换到可重试的中文回退。
@@ -123,29 +128,40 @@ export default function EnsembleStage({ focus, audioInstrument, activeNotes, onP
         });
       }}
     >
+      <StageRenderPump active={playing || idle} playing={playing} quality={quality} onSlowChange={setDegraded} />
+      {effectiveQuality === "high" && <fogExp2 attach="fog" args={[fog.color, fog.density]} />}
       <StudioEnv />
-      <ambientLight intensity={0.5} />
-      <directionalLight position={[5, 10, 5]} intensity={1.4} />
-      <directionalLight position={[-6, 4, -6]} intensity={0.5} color={C.primarySoft} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
-        <circleGeometry args={[16, 48]} />
-        <meshStandardMaterial color="#EEF0FF" />
-      </mesh>
+      <StageEnvironment mode={envMode} energy={energy} quality={effectiveQuality} />
+      <StageEffects mode={envMode} energy={energy} quality={effectiveQuality} />
+      <StageLighting mode={envMode} playing={playing} energy={energy} quality={effectiveQuality} activeKinds={activeKinds} activeCount={activeCount} />
       <BandCharacterLayer
         focus={focus}
         audioInstrument={noteInstrument}
         activeNotes={activeNotes}
         ensembleNotes={ensembleNotes}
+        energy={energy}
         onSelectInstrument={onSelectInstrument}
       />
+      {sparkQuality !== "off" && (
+        <StageParticles
+          focus={focus}
+          audioInstrument={noteInstrument}
+          activeNotes={activeNotes}
+          ensembleNotes={ensembleNotes}
+          quality={sparkQuality}
+        />
+      )}
       {focus === "band" ? (
-        <group position={groupOffset("drums")}>{rig("drums")}</group>
+        <>
+          <MicrophoneStand />
+          <group position={groupOffset("drums")}>{rig("drums")}</group>
+        </>
       ) : (
         INSTRUMENTS.map((i) => (
           <group key={i} position={groupOffset(i)}>{rig(i)}</group>
         ))
       )}
-      <FocusControls focus={focus} />
+      <CameraRig focus={focus} autoFollow={autoFollow} playing={playing} energy={energy} activeKinds={activeKinds} />
     </Canvas>
   );
 }

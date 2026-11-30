@@ -1,47 +1,48 @@
-// 设计系统 tokens —— 现代浅色（Linear/Stripe 式），靛蓝→紫主渐变 + 珊瑚强调。
 export const C = {
-  paper: "#F6F7FB",
-  surface: "#FFFFFF",
-  ink: "#0F1222",
-  ink2: "#5A5F73",
-  ink3: "#9AA0B4",
-  line: "#E7E9F2",
-  primary: "#4F46E5",
-  primary2: "#8B5CF6",
-  primarySoft: "#EEF0FF",
-  accent: "#FF5C7A",
-  accentSoft: "#FFE9EE",
-  accentText: "#BE123C",
-  success: "#10B981",
-  successSoft: "#E7F8F2",
+  paper: "#F2F0E8",
+  surface: "#FBF9F2",
+  ink: "#10151A",
+  ink2: "#555B62",
+  ink3: "#8B8F94",
+  line: "#D9D6CC",
+  primary: "#D93423",
+  primary2: "#25E6D2",
+  primarySoft: "#FCE8E2",
+  accent: "#E33B27",
+  accentSoft: "#FCE8E2",
+  accentText: "#A32017",
+  success: "#087858",
+  successSoft: "#E3F5ED",
   successText: "#047857",
-  violet: "#8B5CF6",
-  violetSoft: "#F1EBFF",
-  amber: "#F59E0B",
-  amberSoft: "#FFF4E0",
+  violet: "#F24AA6",
+  violetSoft: "#FCE5F1",
+  cyan: "#25E6D2",
+  cyanSoft: "#DDFAF5",
+  pink: "#F24AA6",
+  red: "#E33B27",
+  amber: "#A86400",
+  amberSoft: "#FFF0D2",
   wood: "#DDAE80",
   woodDark: "#A9763F",
-  metal: "#DCE0EC",
-  metalDark: "#98A0B8",
-  glass: "rgba(255,255,255,.72)",
-  stageBackdrop:
-    "radial-gradient(70% 60% at 18% 0%, rgba(99,102,241,.10) 0%, transparent 60%), radial-gradient(60% 50% at 85% 10%, rgba(139,92,246,.08) 0%, transparent 60%), #F8F9FF",
-  brandBand: "linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)",
+  metal: "#D9D6CC",
+  metalDark: "#8B8F94",
+  glass: "#FBF9F2",
+  stageBackdrop: "#10151A",
+  brandBand: "#10151A",
 } as const;
 
-export const radius = { card: 20, control: 12, pill: 999 } as const;
+export const radius = { card: 4, control: 4, pill: 999 } as const;
 
 export const grad = {
-  primary: "linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)",
-  stage: "radial-gradient(120% 90% at 20% 0%, #EEF0FF 0%, #F8F9FF 45%, #FDFDFF 100%)",
-  ambient:
-    "radial-gradient(60% 50% at 8% 0%, rgba(99,102,241,.07) 0%, transparent 60%), radial-gradient(50% 40% at 96% 8%, rgba(139,92,246,.06) 0%, transparent 60%), #F6F7FB",
+  primary: "#D93423",
+  stage: "linear-gradient(rgba(37,230,210,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(37,230,210,.045) 1px, transparent 1px), #10151A",
+  ambient: "#F2F0E8",
 };
 
 export const shadow = {
-  card: "0 1px 2px rgba(15,18,34,.04), 0 12px 32px -12px rgba(15,18,34,.12)",
-  lift: "0 2px 4px rgba(15,18,34,.06), 0 16px 40px -12px rgba(79,70,229,.25)",
-  pop: "0 8px 24px -8px rgba(15,18,34,.18)",
+  card: "3px 3px 0 #D9D6CC",
+  lift: "4px 4px 0 #10151A",
+  pop: "5px 5px 0 #10151A",
 };
 
-export const ease = "cubic-bezier(.4,0,.2,1)";
+export const ease = "cubic-bezier(.2,.8,.2,1)";

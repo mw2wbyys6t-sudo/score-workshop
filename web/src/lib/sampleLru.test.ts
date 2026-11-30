@@ -42,17 +42,18 @@ describe("SampleLru 容量与淘汰顺序", () => {
     expect(lru.keys()).toEqual(["b", "a"]);
   });
 
-  it("重复 set 同一 key 更新值/权重并刷新最近使用，不淘汰自身", () => {
-    const evicted: string[] = [];
-    const lru = new SampleLru<string, number>({ capacity: 2, onEvict: (key) => evicted.push(key) });
+  it("重复 set 同一 key 释放旧值并刷新最近使用，不淘汰新值", () => {
+    const evicted: Array<[string, number]> = [];
+    const lru = new SampleLru<string, number>({ capacity: 2, onEvict: (key, value) => evicted.push([key, value]) });
     lru.set("a", 1);
     lru.set("b", 2);
     lru.set("a", 9);
     expect(lru.size).toBe(2);
     expect(lru.get("a")).toBe(9);
-    expect(evicted).toEqual([]);
+    expect(evicted).toEqual([["a", 1]]);
     lru.set("c", 3);
-    expect(evicted).toEqual(["b"]);
+    expect(evicted).toEqual([["a", 1], ["b", 2]]);
+    expect(lru.keys()).toEqual(["a", "c"]);
   });
 
   it("get 未命中返回 undefined", () => {

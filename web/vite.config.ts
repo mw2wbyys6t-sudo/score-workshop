@@ -7,6 +7,8 @@ export default defineConfig({
     css: true,
   },
   build: {
+    // VexFlow 5 以单一 ESM 入口发布，完整 vendor 约 1.2 MB；它已是独立懒加载 chunk。
+    chunkSizeWarningLimit: 1300,
     rollupOptions: {
       output: {
         // Phase 8 代码分割：重型 vendor 独立 chunk（three/@react-three、tone、vexflow、react），

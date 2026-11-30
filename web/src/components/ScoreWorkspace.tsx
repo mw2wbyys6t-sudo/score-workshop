@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { C } from "../theme";
 import type { MusicalScore, ElementFingering } from "../types";
 import type { Instrument } from "../lib/instrument";
 import type { MusicEvent } from "../lib/musicIr";
@@ -32,8 +31,8 @@ export default function ScoreWorkspace({ score, onSelect, selected, editedKeys, 
   const activePart = Math.min(part, shown.parts.length - 1);
   const tabLabel = instrument === "bass" ? "四线谱" : instrument === "drums" ? "鼓谱" : "六线谱";
   return (
-    <div className="card" style={{ display: "flex", flexDirection: "column", padding: 14, minHeight: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+    <div className="card score-card" style={{ display: "flex", flexDirection: "column", padding: 14, minHeight: 0 }}>
+      <div className="score-card-head">
         <div className="seg">
           {(["staff", "jianpu", "tab"] as const).map((t) => (
             <button key={t} className={`seg-btn ${tab === t ? "on-grad" : ""}`} onClick={() => setTab(t)}>
@@ -50,23 +49,13 @@ export default function ScoreWorkspace({ score, onSelect, selected, editedKeys, 
             ))}
           </div>
         )}
-        <div style={{ marginLeft: "auto", fontSize: 12, color: C.ink2 }}>
+        <div className="score-status">
           {score ? "已加载谱面" : "示例（上传音频后替换）"}
         </div>
       </div>
-      <div
-        style={{
-          flex: 1,
-          minHeight: 280,
-          borderRadius: 12,
-          border: `1.5px solid ${C.line}`,
-          background: C.surface,
-          padding: 12,
-          overflow: "auto",
-        }}
-      >
+      <div className="score-canvas">
         {tab === "staff" ? (
-          <StaffView score={shown} playheadBeats={playheadBeats} selected={selected} />
+          <StaffView score={shown} playheadBeats={playheadBeats} selected={selected} onSelect={onSelect} />
         ) : tab === "jianpu" ? (
           <JianpuView score={shown} partIndex={activePart} onSelect={onSelect} selected={selected} editedKeys={editedKeys} playheadBeats={playheadBeats} />
         ) : instrument === "bass" ? (

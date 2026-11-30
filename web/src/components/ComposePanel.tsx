@@ -53,7 +53,7 @@ export default function ComposePanel({ params, onChange, onGenerate, onClose }: 
           </select>
         </label>
         <label className="chip" htmlFor="compose-bpm">BPM
-          <input id="compose-bpm" name="compose-bpm" className="input" type="number" min={40} max={208} value={params.bpm} onChange={(e) => set({ bpm: clampInt(e.target.value, 40, 208, params.bpm) })} style={{ width: 72 }} />
+          <input id="compose-bpm" name="compose-bpm" className="input" type="number" min={40} max={208} value={params.bpm} onChange={(e) => set({ bpm: parseBpmInput(e.target.value) })} onBlur={(e) => set({ bpm: clampInt(e.target.value, 40, 208, 40) })} style={{ width: 72 }} />
         </label>
         <label className="chip" htmlFor="compose-measures">小节
           <input id="compose-measures" name="compose-measures" className="input" type="number" min={1} max={32} value={params.measures} onChange={(e) => set({ measures: clampInt(e.target.value, 1, 32, params.measures) })} style={{ width: 64 }} />
@@ -66,6 +66,11 @@ export default function ComposePanel({ params, onChange, onGenerate, onClose }: 
       <div style={{ fontSize: 12, color: C.ink2 }}>生成后自动加载为当前乐谱，可播放 / 编辑 / 导出。</div>
     </div>
   );
+}
+
+function parseBpmInput(raw: string): number {
+  const value = parseInt(raw, 10);
+  return Number.isFinite(value) ? value : 0;
 }
 
 function clampInt(raw: string, lo: number, hi: number, fallback: number): number {

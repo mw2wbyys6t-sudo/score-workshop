@@ -23,7 +23,7 @@ export function groupOffset(i: Instrument): [number, number, number] {
 }
 
 export function focusPose(i: StageFocus): { position: [number, number, number]; target: [number, number, number] } {
-  if (i === "band") return { position: [0, 6.2, 19], target: [0, 1.35, 1.2] };
+  if (i === "band") return { position: [0, 4.9, 16.4], target: [0, 1.7, 1.6] };
   const t = STAGE_SLOTS[i].position;
   return { position: [t[0] + 5, t[1] + 7, t[2] + 9], target: t };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTargets, classifyOnset, durationWithinTolerance, feed, initFollow, progress } from "./follow";
+import { buildTargets, classifyOnset, durationWithinTolerance, feed, initFollow, progress, rearmFollow } from "./follow";
 import type { BeatInfo, MusicalScore, ScoreElement } from "../types";
 
 function el(pitches: number[], is_rest = false): ScoreElement {
@@ -221,5 +221,111 @@ describe("feed duration statistics", () => {
     s = feed(s, t, 60, 1000);
     s = feed(s, t, null, 1200, { durationRatio: 0.9 }); // 200ms ≥ 100ms 下界
     expect(s.durationOk).toBe(1);
+  });
+});
+
+// ---- 循环边界重开：保留累计统计，只清空单遍进度 ----
+
+function oneNoteScore(): MusicalScore {
+  return {
+    time_sig: { beats: 4, beat_type: 4 }, key_fifths: 0, divisions: 12, meter_source: "user",
+    parts: [{ id: "P1", name: "Guitar", measures: [{ number: 1, elements: [el([60])] }] }],
+  };
+}
+
+function repeatedNoteScore(): MusicalScore {
+  return {
+    time_sig: { beats: 4, beat_type: 4 }, key_fifths: 0, divisions: 12, meter_source: "user",
+    parts: [{ id: "P1", name: "Guitar", measures: [{ number: 1, elements: [el([60]), el([60])] }] }],
+  };
+}
+
+describe("rearmFollow cumulative passes", () => {
+  it("keeps cumulative hits across two one-note passes with a rate-scaled target change", () => {
+    const slow = buildTargets(oneNoteScore(), beat60, 1);
+    let s = feed(initFollow(), slow, null, 1000);
+    s = feed(s, slow, 65, 1200); // 错音
+    s = feed(s, slow, 60, 1500); // 偏晚命中，单遍完成
+    expect(s.hits).toBe(1);
+    expect(s.misses).toBe(1);
+    expect(s.late).toBe(1);
+    expect(s.done).toBe(true);
+    const fast = buildTargets(oneNoteScore(), beat60, 0.5);
+    expect(fast[0].durationSec).toBe(2); // rate 缩放后的新目标
+    s = rearmFollow(s);
+    expect(s.index).toBe(0);
+    expect(s.done).toBe(false);
+    s = feed(s, fast, null, 5000);
+    s = feed(s, fast, 60, 5000);
+    expect(s.hits).toBe(2);
+    expect(s.misses).toBe(1);
+    expect(s.late).toBe(1);
+    expect(s.early).toBe(0);
+    expect(s.done).toBe(true);
+    expect(s.history.map((h) => h.result)).toEqual(["miss", "late", "hit"]);
+  });
+
+  it("clears per-pass index/done/seen/onset/origin/cooldown and combo without losing cumulative data", () => {
+    const t = buildTargets(timedScore(), beat60);
+    let s = feed(initFollow(), t, null, 1000);
+    s = feed(s, t, 60, 1000);
+    s = feed(s, t, 62, 1100); // 新攻击结算上一音；和弦低音进入 seen，但仍在冷却内
+    expect(s.seen).toEqual([62]);
+    expect(s.hits).toBe(1);
+    expect(s.combo).toBe(1);
+    expect(s.durationOff).toBe(1);
+    expect(s.lastHitOnsetMs).toBeNull();
+    const before = JSON.stringify(s);
+    const r = rearmFollow(s);
+    expect(JSON.stringify(s)).toBe(before); // 纯函数：不改输入
+    expect(r.index).toBe(0);
+    expect(r.done).toBe(false);
+    expect(r.seen).toEqual([]);
+    expect(r.onsetMs).toBeNull();
+    expect(r.originMs).toBeNull();
+    expect(r.lastHitAt).toBe(0);
+    expect(r.last).toBeNull();
+    expect(r.combo).toBe(0);
+    expect(r.hits).toBe(1);
+    expect(r.misses).toBe(0);
+    expect(r.bestCombo).toBe(1);
+    expect(r.durationOk).toBe(0);
+    expect(r.durationOff).toBe(1);
+    expect(r.history).toEqual(s.history);
+    expect(r.history).not.toBe(s.history);
+    expect(r.lastHitOnsetMs).toBeNull();
+    expect(r.lastHitExpectedMs).toBeNull();
+  });
+
+  it("does not settle an unfinished held note as a completed duration", () => {
+    const t = buildTargets(timedScore(), beat60);
+    let s = feed(initFollow(), t, null, 1000);
+    s = feed(s, t, 60, 1000); // 持音尚未释放
+    expect(s.lastHitOnsetMs).toBe(1000);
+    expect(s.lastHitExpectedMs).toBe(1000);
+    const r = rearmFollow(s);
+    expect(r.durationOk).toBe(0);
+    expect(r.durationOff).toBe(0);
+    expect(r.lastHitOnsetMs).toBeNull();
+    expect(r.lastHitExpectedMs).toBeNull();
+    const later = feed(r, t, null, 9000);
+    expect(later.durationOk).toBe(0);
+    expect(later.durationOff).toBe(0);
+  });
+
+  it("clears the hit cooldown so a loop boundary can count the sustained target again", () => {
+    const t = buildTargets(repeatedNoteScore(), beat60);
+    let s = feed(initFollow(), t, null, 1000);
+    s = feed(s, t, 60, 1000);
+    s = feed(s, t, 60, 1100); // 冷却内持续同音不重复计数
+    expect(s.hits).toBe(1);
+    const again = feed(rearmFollow(s), t, 60, 1100);
+    expect(again.hits).toBe(2);
+    expect(again.combo).toBe(1);
+    expect(again.bestCombo).toBe(1);
+  });
+
+  it("rearming a fresh state equals a fresh state", () => {
+    expect(rearmFollow(initFollow())).toEqual(initFollow());
   });
 });

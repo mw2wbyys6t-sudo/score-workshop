@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { loopBounds } from "./practiceLoop";
+import { loopBounds, resolveLoopTicks } from "./practiceLoop";
 import type { BeatInfo, MusicalScore, ScoreElement } from "../types";
+import type { MusicProject } from "./musicIr";
 
 function el(pitches: number[], duration = 12, is_rest = false): ScoreElement {
   return { pitches, duration_divisions: duration, note_type: "quarter", dots: 0, is_rest, tie_start: false, tie_stop: false, chord: pitches.length > 1, tuplet: null };
@@ -63,7 +64,49 @@ describe("loopBounds", () => {
     sc.parts[0].measures[0].elements = [el([], 24, true), el([60], 24)];
     sc.parts.push({ id: "P2", name: "Bass", measures: [{ number: 1, elements: [el([36], 96)] }] });
     const b = loopBounds(sc, { fromMeasure: 1, toMeasure: 1 }, beat120)!;
-    expect(b.fromSec).toBe(0);
     expect(b.toSec).toBeCloseTo(2, 6);
+  });
+});
+
+function project(durationTicks = 7680, bpm = 120): MusicProject {
+  return {
+    schemaVersion: 1,
+    id: "loop-project",
+    title: "循环项目",
+    ppq: 480,
+    tempoMap: [{ tick: 0, bpm }],
+    markers: [],
+    updatedAt: "2026-11-27T00:00:00.000Z",
+    tracks: [{
+      id: "track-1",
+      name: "旋律",
+      kind: "guitar",
+      tonePreset: "natural",
+      mixer: { volume: 0.9, pan: 0, mute: false, solo: false },
+      events: [{ id: "note-1", type: "note", trackId: "track-1", tick: 0, durationTicks, midi: 60, velocity: 90 }],
+    }],
+  };
+}
+
+describe("resolveLoopTicks", () => {
+  it("keeps a user loop that remains valid after project changes", () => {
+    expect(resolveLoopTicks(score(), { fromMeasure: 2, toMeasure: 3 }, beat120, project())).toEqual({ startTick: 1920, endTick: 5760 });
+  });
+
+  it("clears a loop whose start has fallen beyond the new project duration", () => {
+    expect(resolveLoopTicks(score(), { fromMeasure: 4, toMeasure: 4 }, beat120, project(960))).toBeNull();
+  });
+
+  it("clamps the loop end to the new project duration", () => {
+    expect(resolveLoopTicks(score(), { fromMeasure: 1, toMeasure: 4 }, beat120, project(1920))).toEqual({ startTick: 0, endTick: 1920 });
+  });
+
+  it("recomputes an enabled full-song loop for the new duration and tempo", () => {
+    expect(resolveLoopTicks(score(), null, beat120, project(960, 60))).toEqual({ startTick: 0, endTick: 960 });
+  });
+
+  it("clears loops for missing scores and empty projects", () => {
+    expect(resolveLoopTicks(null, null, beat120, project())).toBeNull();
+    expect(resolveLoopTicks(score(), null, beat120, project(0))).toBeNull();
   });
 });

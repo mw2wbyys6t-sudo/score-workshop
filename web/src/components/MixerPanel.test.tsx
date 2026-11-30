@@ -36,15 +36,12 @@ const project: MusicProject = {
 
 const props: ComponentProps<typeof MixerPanel> = {
   project,
-  isPlaying: false,
-  onPlay: vi.fn(),
-  onStop: vi.fn(),
+  masterVolume: 0.9,
+  onMasterVolume: vi.fn(),
+  tonePreset: "natural",
+  onAllTonePreset: vi.fn(),
   onMixerChange: vi.fn(),
   onPresetChange: vi.fn(),
-  onSave: vi.fn(),
-  onLoad: vi.fn(),
-  saveState: "idle",
-  saveError: null,
 };
 
 function render(over: Partial<ComponentProps<typeof MixerPanel>> = {}) {
@@ -68,14 +65,19 @@ describe("MixerPanel surface", () => {
     expect(html).toContain("架子鼓");
   });
 
-  it("shows an empty hint and disables playback without a project", () => {
-    const html = render({ project: null });
-    expect(html).toContain("加载乐谱后自动生成轨道");
-    expect(html).toMatch(/aria-label="合奏播放"[^>]*disabled/);
+  it("shows an empty hint without a project", () => {
+    expect(render({ project: null })).toContain("加载乐谱后自动生成轨道");
   });
-});
 
-describe("MixerPanel per-track controls", () => {
+  it("moves master volume and all-track tone preset into the editor", () => {
+    const html = render();
+    expect(html).toMatch(/id="master-volume"[^>]*type="range"[^>]*min="0"[^>]*max="1"[^>]*step="0.05"/);
+    expect(html).toContain('id="all-tone-preset"');
+    expect(html).toContain('<option value="raw">原声</option>');
+    expect(html).toContain('<option value="natural" selected="">自然</option>');
+    expect(html).toContain('<option value="room">房间</option>');
+  });
+
   it("exposes labelled volume and pan sliders for every track", () => {
     const html = render();
     for (const id of ["T1", "T2"]) {
@@ -92,38 +94,17 @@ describe("MixerPanel per-track controls", () => {
     expect(html).toMatch(/id="mixer-volume-T1"[^>]*value="0.9"/);
   });
 
-  it("exposes mute and solo toggle buttons with aria-pressed state", () => {
+  it("exposes mute, solo and per-track preset controls", () => {
     const html = render();
     expect(html).toMatch(/aria-label="吉他 静音"[^>]*aria-pressed="false"/);
     expect(html).toMatch(/aria-label="架子鼓 静音"[^>]*aria-pressed="true"/);
     expect(html).toMatch(/aria-label="吉他 独奏"[^>]*aria-pressed="false"/);
-  });
-
-  it("exposes a preset select with the three tone presets and current selection", () => {
-    const html = render();
     expect(html).toContain('id="mixer-preset-T1"');
-    expect(html).toContain('for="mixer-preset-T1"');
-    expect(html).toContain('<option value="raw">原声</option>');
-    expect(html).toContain('<option value="natural" selected="">自然</option>');
-    expect(html).toContain('<option value="room">房间</option>');
     expect(html).toMatch(/id="mixer-preset-T2"[^>]*>.*<option value="raw" selected="">原声<\/option>/s);
   });
-});
 
-describe("MixerPanel transport and persistence", () => {
-  it("offers ensemble play/stop with accessible labels", () => {
-    expect(render()).toMatch(/<button[^>]*aria-label="合奏播放"[^>]*>合奏播放/);
-    expect(render({ isPlaying: true })).toMatch(/<button[^>]*aria-label="停止合奏"[^>]*>停止/);
-  });
-
-  it("offers save and restore controls", () => {
+  it("does not duplicate ensemble transport or project persistence", () => {
     const html = render();
-    expect(html).toContain('aria-label="保存项目"');
-    expect(html).toContain('aria-label="恢复项目"');
-  });
-
-  it("surfaces save status and errors accessibly", () => {
-    expect(render({ saveState: "saved" })).toMatch(/role="status"[^>]*>已保存/);
-    expect(render({ saveState: "error", saveError: "磁盘已满" })).toMatch(/role="alert"[^>]*>磁盘已满/);
+    for (const text of ["合奏播放", "停止合奏", "保存项目", "恢复项目", "保存中", "已保存"]) expect(html).not.toContain(text);
   });
 });

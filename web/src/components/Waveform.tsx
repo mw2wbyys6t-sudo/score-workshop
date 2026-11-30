@@ -40,7 +40,7 @@ export default function Waveform({ peaks, duration, beat, playhead = null, onSee
       </div>
       <div
         ref={ref}
-        style={{ borderRadius: 10, background: C.paper, border: `1px solid ${C.line}`, overflow: "hidden", cursor: has && onSeek ? "pointer" : "default", touchAction: "none" }}
+        style={{ borderRadius: 4, background: C.paper, border: `1px solid ${C.line}`, overflow: "hidden", cursor: has && onSeek ? "pointer" : "default", touchAction: "none" }}
         onPointerDown={(e) => { dragging.current = true; (e.target as Element).setPointerCapture?.(e.pointerId); seek(e.clientX); }}
         onPointerMove={(e) => { if (dragging.current) seek(e.clientX); }}
         onPointerUp={() => { dragging.current = false; }}

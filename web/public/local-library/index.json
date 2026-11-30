@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "songs": [
+    {
+      "id": "five-twenty-am",
+      "title": "5:20AM",
+      "description": "用户提供音频的本机转谱；原始录音不随应用打包",
+      "assetPath": "/local-library/five-twenty-am.json"
+    }
+  ]
+}

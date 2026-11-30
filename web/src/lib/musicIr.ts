@@ -84,6 +84,13 @@ export interface MusicProject {
   tempoMap: TempoEvent[];
   markers: Marker[];
   updatedAt: string;
+  timeSig?: TimeSig;
+  keyFifths?: number;
+  meterSource?: string;
+  viewDivisions?: number;
+  durationSeconds?: number;
+  peaks?: number[];
+  beatGrid?: { beats: number[]; downbeats: number[] };
 }
 
 export interface AdaptationLoss {
@@ -103,6 +110,8 @@ export interface ScoreToProjectOptions {
   /** 注入时间戳保证纯函数可测；缺省取当前时间。 */
   now?: string;
   source?: TrackSource;
+  durationSeconds?: number;
+  peaks?: number[];
 }
 
 function tieArticulation(element: ScoreElement): string | undefined {
@@ -121,15 +130,6 @@ export function musicalScoreToProject(
 ): { project: MusicProject; loss: AdaptationLoss[] } {
   const loss: AdaptationLoss[] = [];
   const divisions = score.divisions > 0 ? score.divisions : 12;
-  loss.push({ field: "time_sig", detail: "IR 不携带拍号；反向转换需经 options.timeSig 提供视图拍号。" });
-  loss.push({ field: "key_fifths", detail: "IR 不携带调号；反向转换需经 options.keyFifths 提供。" });
-  loss.push({ field: "meter_source", detail: "IR 不携带拍号来源标记；反向转换需经 options.meterSource 提供。" });
-  if (beat && Array.isArray(beat.beats) && beat.beats.length > 0) {
-    loss.push({ field: "beat.beats", detail: "音频拍点网格（秒）无法用常量 tempoMap 表达，仅保留 bpm。" });
-  }
-  if (beat && Array.isArray(beat.downbeats) && beat.downbeats.length > 0) {
-    loss.push({ field: "beat.downbeats", detail: "音频强拍网格（秒）无法用常量 tempoMap 表达，仅保留 bpm。" });
-  }
 
   const tracks: MusicTrack[] = score.parts.map((part) => {
     const events: MusicEvent[] = [];
@@ -186,7 +186,7 @@ export function musicalScoreToProject(
     };
   });
 
-  const bpm = beat && beat.bpm > 0 ? beat.bpm : 120;
+  const bpm = beat && Number.isFinite(beat.bpm) && beat.bpm > 0 ? beat.bpm : 120;
   const project: MusicProject = {
     schemaVersion: 1,
     id: opts.id ?? "project",
@@ -196,6 +196,17 @@ export function musicalScoreToProject(
     tempoMap: [{ tick: 0, bpm }],
     markers: [],
     updatedAt: opts.now ?? new Date().toISOString(),
+    timeSig: { ...score.time_sig },
+    keyFifths: score.key_fifths,
+    meterSource: score.meter_source,
+    viewDivisions: divisions,
+    ...(beat ? { beatGrid: { beats: [...beat.beats], downbeats: [...beat.downbeats] } } : {}),
+    ...(opts.durationSeconds !== undefined && Number.isFinite(opts.durationSeconds) && opts.durationSeconds >= 0
+      ? { durationSeconds: opts.durationSeconds }
+      : {}),
+    ...(opts.peaks?.every((peak) => Number.isFinite(peak) && peak >= 0 && peak <= 1)
+      ? { peaks: [...opts.peaks] }
+      : {}),
   };
   return { project, loss };
 }
@@ -244,8 +255,8 @@ export function projectToMusicalScore(
   const track = project.tracks.find((candidate) => candidate.id === trackId);
   if (!track) throw new Error(`未知轨道：${trackId}`);
   const loss: AdaptationLoss[] = [];
-  const timeSig = opts.timeSig ?? { beats: 4, beat_type: 4 };
-  const divisions = opts.divisions && opts.divisions > 0 ? opts.divisions : 12;
+  const timeSig = opts.timeSig ?? project.timeSig ?? { beats: 4, beat_type: 4 };
+  const divisions = opts.divisions && opts.divisions > 0 ? opts.divisions : project.viewDivisions ?? 12;
   const measureTicks = (timeSig.beats * MUSIC_IR_PPQ * 4) / timeSig.beat_type;
 
   const sorted = [...track.events].sort((a, b) => a.tick - b.tick);
@@ -352,9 +363,9 @@ export function projectToMusicalScore(
 
   const score: MusicalScore = {
     time_sig: timeSig,
-    key_fifths: opts.keyFifths ?? 0,
+    key_fifths: opts.keyFifths ?? project.keyFifths ?? 0,
     divisions,
-    meter_source: opts.meterSource ?? "ir",
+    meter_source: opts.meterSource ?? project.meterSource ?? "ir",
     parts: [{ id: track.id, name: track.name, measures }],
   };
   return { score, loss };
@@ -377,6 +388,39 @@ export function validateMusicProject(value: unknown): string[] {
   if (typeof value.id !== "string" || value.id.length === 0) errors.push("项目 id 缺失");
   if (typeof value.title !== "string") errors.push("title 缺失");
   if (typeof value.updatedAt !== "string" || value.updatedAt.length === 0) errors.push("updatedAt 缺失");
+  if (value.timeSig !== undefined && (
+    !isRecord(value.timeSig)
+    || !isInt(value.timeSig.beats, 1, 16)
+    || !isInt(value.timeSig.beat_type, 1, 16)
+  )) errors.push("timeSig 非法");
+  if (value.keyFifths !== undefined && !isInt(value.keyFifths, -7, 7)) errors.push("keyFifths 非法");
+  if (value.meterSource !== undefined && typeof value.meterSource !== "string") errors.push("meterSource 非法");
+  if (value.viewDivisions !== undefined && !isInt(value.viewDivisions, 1, Number.MAX_SAFE_INTEGER)) errors.push("viewDivisions 非法");
+  if (value.durationSeconds !== undefined && (typeof value.durationSeconds !== "number" || !Number.isFinite(value.durationSeconds) || value.durationSeconds < 0)) {
+    errors.push("durationSeconds 非法");
+  }
+  if (value.peaks !== undefined && (!Array.isArray(value.peaks) || !value.peaks.every((peak) => typeof peak === "number" && Number.isFinite(peak) && peak >= 0 && peak <= 1))) {
+    errors.push("peaks 非法");
+  }
+  if (value.beatGrid !== undefined) {
+    if (!isRecord(value.beatGrid) || !Array.isArray(value.beatGrid.beats) || !Array.isArray(value.beatGrid.downbeats)) {
+      errors.push("beatGrid 非法");
+    } else {
+      for (const key of ["beats", "downbeats"] as const) {
+        const times = value.beatGrid[key] as unknown[];
+        let previous = -1;
+        let valid = true;
+        for (const time of times) {
+          if (typeof time !== "number" || !Number.isFinite(time) || time < 0 || time < previous) {
+            valid = false;
+            break;
+          }
+          previous = time;
+        }
+        if (!valid) errors.push(`beatGrid.${key} 非法`);
+      }
+    }
+  }
   if (!Array.isArray(value.tracks)) {
     errors.push("tracks 缺失");
   } else {
@@ -435,7 +479,7 @@ export function validateMusicProject(value: unknown): string[] {
   } else {
     let prev = -1;
     for (const entry of value.tempoMap) {
-      if (!isRecord(entry) || !isInt(entry.tick, 0, Number.MAX_SAFE_INTEGER) || typeof entry.bpm !== "number" || !(entry.bpm > 0)) {
+      if (!isRecord(entry) || !isInt(entry.tick, 0, Number.MAX_SAFE_INTEGER) || typeof entry.bpm !== "number" || !Number.isFinite(entry.bpm) || !(entry.bpm > 0)) {
         errors.push("tempoMap 条目非法");
       } else {
         if (entry.tick < prev) errors.push("tempoMap 必须按 tick 升序");

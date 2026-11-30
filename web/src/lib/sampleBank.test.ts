@@ -82,7 +82,7 @@ function manifest(instrument = "bass"): InstrumentManifest {
   };
 }
 
-function harness(value = manifest()) {
+function harness(value = manifest(), config: { cacheBudgetBytes?: number } = {}) {
   const voices: FakeVoice[] = [];
   const inputs = new Map<ToneRoute, Tone.ToneAudioNode>(
     TONE_ROUTES.map((route) => [route, { route } as unknown as Tone.ToneAudioNode]),
@@ -93,8 +93,8 @@ function harness(value = manifest()) {
     resetRoom: vi.fn(),
     dispose: vi.fn(),
   } satisfies SampleToneGraph;
-  const loadBuffer = vi.fn(async (url: string) => ({ url }) as unknown as Tone.ToneAudioBuffer);
-  const loadManifest = vi.fn(async () => value);
+  const loadBuffer = vi.fn(async (url: string, _expectedSha256: string, _signal?: AbortSignal) => ({ url, dispose: vi.fn() }) as unknown as Tone.ToneAudioBuffer);
+  const loadManifest = vi.fn(async (_instrument: InstrumentManifest["instrument"], _signal?: AbortSignal) => value);
   const createPlayer = vi.fn((buffer: Tone.ToneAudioBuffer) => {
     const voice = new FakeVoice();
     voice.buffer = buffer;
@@ -108,7 +108,7 @@ function harness(value = manifest()) {
     loadManifest, loadBuffer, createPlayer, createMaster, createToneGraph,
     now: () => 10, stopTransport,
   };
-  const bank = createSampleBank(dependencies);
+  const bank = createSampleBank(dependencies, config);
   return { bank, dependencies, voices, inputs, tone, createMaster, createToneGraph, loadBuffer, loadManifest, createPlayer, stopTransport };
 }
 
@@ -162,21 +162,25 @@ describe("sample bank", () => {
     expect(curve[4096]).toBeCloseTo(ceiling, 6);
   });
 
-  it("resolves manifest variants under the public samples directory", async () => {
+  it("resolves manifest variants under the public samples directory and forwards cancellation", async () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 404 }));
+    const controller = new AbortController();
     vi.stubGlobal("fetch", fetchMock);
     try {
-      await expect(loadVerifiedBuffer("guitar/40/lowe-v1.flac", "a".repeat(64))).rejects.toThrow("HTTP 404");
-      expect(fetchMock).toHaveBeenCalledWith("/samples/guitar/40/lowe-v1.flac");
+      await expect(loadVerifiedBuffer("guitar/40/lowe-v1.flac", "a".repeat(64), controller.signal)).rejects.toThrow("HTTP 404");
+      expect(fetchMock).toHaveBeenCalledWith("/samples/guitar/40/lowe-v1.flac", { signal: controller.signal });
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it("identifies a malformed instrument manifest in the error", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("{")));
+  it("identifies a malformed instrument manifest in the error and forwards cancellation", async () => {
+    const fetchMock = vi.fn(async () => new Response("{"));
+    const controller = new AbortController();
+    vi.stubGlobal("fetch", fetchMock);
     try {
-      await expect(loadSampleManifest("bass")).rejects.toThrow(/bass\.json/);
+      await expect(loadSampleManifest("bass", controller.signal)).rejects.toThrow(/bass\.json/);
+      expect(fetchMock).toHaveBeenCalledWith("/samples/bass.json", { signal: controller.signal });
     } finally {
       vi.unstubAllGlobals();
     }
@@ -256,6 +260,101 @@ describe("sample bank", () => {
     expect(h.stopTransport).toHaveBeenCalledOnce();
     expect(h.bank.getStatus("bass").state).toBe("idle");
     expect(h.loadBuffer).not.toHaveBeenCalled();
+  });
+
+  it("stop aborts an in-flight manifest and a retry never reuses its cancelled pending", async () => {
+    const h = harness();
+    let releaseOld!: (value: InstrumentManifest) => void;
+    let oldSignal: AbortSignal | undefined;
+    h.loadManifest.mockImplementationOnce((_instrument, signal) => {
+      oldSignal = signal;
+      return new Promise((resolve) => { releaseOld = resolve; });
+    });
+    const oldLoad = h.bank.loadInstrument("bass");
+    await Promise.resolve();
+    h.bank.stopSamples();
+    expect(oldSignal?.aborted).toBe(true);
+
+    const retry = h.bank.loadInstrument("bass");
+    releaseOld(manifest());
+    await Promise.all([oldLoad, retry]);
+    expect(h.loadManifest).toHaveBeenCalledTimes(2);
+    expect(h.loadBuffer).toHaveBeenCalledTimes(4);
+    expect(h.bank.getStatus("bass").state).toBe("ready");
+  });
+
+  it("a synchronous Stop and retry from a loading listener never starts the cancelled load", async () => {
+    const h = harness();
+    let retry: Promise<void> | undefined;
+    let stopped = false;
+    const unsubscribe = h.bank.subscribe(() => {
+      if (h.bank.getStatus("bass").state !== "loading" || stopped) return;
+      stopped = true;
+      h.bank.stopSamples();
+      retry = h.bank.loadInstrument("bass");
+    });
+    const cancelled = h.bank.loadInstrument("bass");
+    unsubscribe();
+    await Promise.all([cancelled, retry]);
+    expect(h.loadManifest).toHaveBeenCalledTimes(1);
+    expect(h.loadBuffer).toHaveBeenCalledTimes(4);
+    expect(h.bank.getStatus("bass").state).toBe("ready");
+  });
+
+  it("stop aborts an in-flight buffer and disposes a late decode without caching it", async () => {
+    const h = harness();
+    let release!: (buffer: Tone.ToneAudioBuffer) => void;
+    let signal: AbortSignal | undefined;
+    h.loadBuffer.mockImplementationOnce((_url, _expectedSha256, receivedSignal) => {
+      signal = receivedSignal;
+      return new Promise((resolve) => { release = resolve; });
+    });
+    const loading = h.bank.loadInstrument("bass");
+    await Promise.resolve();
+    await Promise.resolve();
+    h.bank.stopSamples();
+    expect(signal?.aborted).toBe(true);
+
+    const stale = { url: "one.flac", dispose: vi.fn() } as unknown as Tone.ToneAudioBuffer;
+    release(stale);
+    await loading;
+    expect((stale as unknown as { dispose: ReturnType<typeof vi.fn> }).dispose).toHaveBeenCalledOnce();
+    expect(h.bank.getCacheStats().entries).toBe(0);
+    expect(h.bank.getStatus("bass").state).toBe("idle");
+  });
+
+  it("disposes a reload that becomes stale between decode and cache ownership transfer", async () => {
+    const h = harness(manifest(), { cacheBudgetBytes: 1 });
+    h.dependencies.bufferBytes = () => 1;
+    await h.bank.loadInstrument("bass");
+    expect(h.bank.getCacheStats().entries).toBe(1);
+    let release!: (buffer: Tone.ToneAudioBuffer) => void;
+    h.loadBuffer.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    const playing = h.bank.playSample("bass", 37, 60, 0.5);
+    await vi.waitFor(() => expect(h.loadBuffer).toHaveBeenCalledTimes(5));
+    const stale = { url: "one.flac", dispose: vi.fn() } as unknown as Tone.ToneAudioBuffer;
+    release(stale);
+    await Promise.resolve();
+    h.bank.stopSamples();
+    await playing;
+    expect((stale as unknown as { dispose: ReturnType<typeof vi.fn> }).dispose).toHaveBeenCalledOnce();
+    expect(h.bank.getCacheStats().entries).toBe(1);
+    expect(h.createPlayer).not.toHaveBeenCalled();
+  });
+
+  it("ordinary stop preserves resident cache for subsequent playback", async () => {
+    const h = harness();
+    await h.bank.loadInstrument("bass");
+    const resident = h.loadBuffer.mock.results.map((result) => result.value);
+    h.bank.stopSamples();
+    expect(h.bank.getCacheStats().entries).toBe(4);
+    await h.bank.playSample("bass", 37, 60, 0.5);
+    expect(h.loadBuffer).toHaveBeenCalledTimes(4);
+    expect(h.voices[0].buffer).toBe(await resident[0]);
+    for (const result of h.loadBuffer.mock.results) {
+      const buffer = await result.value;
+      expect((buffer as unknown as { dispose: ReturnType<typeof vi.fn> }).dispose).not.toHaveBeenCalled();
+    }
   });
 
   it("cleans up naturally ended voices and disposes all active voices on stop", async () => {
@@ -387,6 +486,21 @@ describe("sample tone routing", () => {
     await playing;
     expect(h.createPlayer).not.toHaveBeenCalled();
     expect(h.tone.resetRoom).toHaveBeenCalledOnce();
+  });
+
+  it("does not reject a stale first drum load after Stop", async () => {
+    const value = manifest("drums");
+    value.groups[0] = { key: "36:center", piece: "kick", technique: "center", layers: value.groups[0].layers };
+    const h = harness(value);
+    let release!: (value: InstrumentManifest) => void;
+    h.loadManifest.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    const playing = h.bank.playDrumSample("kick", "center", 100, 0.5);
+    await Promise.resolve();
+    h.bank.stopSamples();
+    release(value);
+    await expect(playing).resolves.toBeUndefined();
+    expect(h.createPlayer).not.toHaveBeenCalled();
+    expect(h.bank.getStatus("drums").state).toBe("idle");
   });
 
   it("preserves the graph creation error when master disposal also fails", () => {

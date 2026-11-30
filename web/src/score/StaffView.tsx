@@ -39,13 +39,49 @@ function buildNote(el: ScoreElement, color: string | null, clef: string): StaveN
   return n;
 }
 
+export function quarterBeatsPerMeasure(score: MusicalScore): number {
+  return score.time_sig.beats * 4 / score.time_sig.beat_type;
+}
+
+export function createMeasureVoice(
+  score: MusicalScore,
+  elements: ScoreElement[],
+  clef: string,
+  colorForElement: (index: number) => string | null = () => null,
+): Voice {
+  const voice = new Voice({ numBeats: score.time_sig.beats, beatValue: score.time_sig.beat_type });
+  // 迁移或编辑中的部分小节可以缺拍；FULL 仍拒绝超出拍号的内容。
+  voice.setMode(Voice.Mode.FULL);
+  voice.addTickables(elements.map((el, ei) => buildNote(el, colorForElement(ei), clef)));
+  return voice;
+}
+
+interface SvgTickable {
+  getSVGElement(): Element | null | undefined;
+}
+
+export function tagStaffSelection(tickables: readonly SvgTickable[], prefix: string): void {
+  tickables.forEach((tickable, index) => {
+    tickable.getSVGElement()?.setAttribute("data-score-selection", `${prefix}${index}`);
+  });
+}
+
+export function selectionFromStaffTarget(target: Element | null): { p: number; m: number; e: number } | null {
+  const value = target?.closest("[data-score-selection]")?.getAttribute("data-score-selection");
+  const match = /^(\d+):(\d+):(\d+)$/.exec(value ?? "");
+  if (!match) return null;
+  const [, p, m, e] = match.map(Number);
+  return Number.isSafeInteger(p) && Number.isSafeInteger(m) && Number.isSafeInteger(e) ? { p, m, e } : null;
+}
+
 interface Props {
   score: MusicalScore;
   playheadBeats?: number | null;
   selected?: { p: number; m: number; e: number } | null;
+  onSelect?: (p: number, m: number, e: number) => void;
 }
 
-export default function StaffView({ score, playheadBeats, selected }: Props) {
+export default function StaffView({ score, playheadBeats, selected, onSelect }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -58,7 +94,7 @@ export default function StaffView({ score, playheadBeats, selected }: Props) {
     return { numMeasures, widths, total, rowH, height: score.parts.length * rowH + 40 };
   }, [score]);
 
-  const bpb = score.time_sig.beats;
+  const bpb = quarterBeatsPerMeasure(score);
   const curMeasure = playheadBeats != null ? Math.min(Math.floor(playheadBeats / bpb), metrics.numMeasures - 1) : null;
 
   useEffect(() => {
@@ -104,15 +140,13 @@ export default function StaffView({ score, playheadBeats, selected }: Props) {
               acc += b;
             }
           }
-          const notes = m.elements.map((el, ei) => {
+          const voice = createMeasureVoice(score, m.elements, clef, (ei) => {
             const isSel = selected && selected.p === pi && selected.m === mi && selected.e === ei;
-            const color = isSel ? C.primary : curEi === ei ? C.accent : null;
-            return buildNote(el, color, clef);
+            return isSel ? C.primary : curEi === ei ? C.accent : null;
           });
-          const voice = new Voice({ numBeats: score.time_sig.beats, beatValue: score.time_sig.beat_type });
-          voice.addTickables(notes);
           new Formatter().joinVoices([voice]).format([voice], w - 30);
           voice.draw(ctx, stave);
+          tagStaffSelection(voice.getTickables(), `${pi}:${mi}:`);
         }
         x += w;
       }
@@ -134,7 +168,10 @@ export default function StaffView({ score, playheadBeats, selected }: Props) {
   return (
     <div ref={scrollRef} style={{ overflowX: "auto", width: "100%", position: "relative" }}>
       <div style={{ position: "relative", width: metrics.total, height: metrics.height }}>
-        <div ref={ref} />
+        <div ref={ref} onClick={onSelect ? (event) => {
+          const next = selectionFromStaffTarget(event.target as Element);
+          if (next) onSelect(next.p, next.m, next.e);
+        } : undefined} />
         {cursorX != null && <div style={{ position: "absolute", left: cursorX, top: 20, height: metrics.height - 40, width: 2, background: C.accent, borderRadius: 1, pointerEvents: "none" }} />}
       </div>
     </div>

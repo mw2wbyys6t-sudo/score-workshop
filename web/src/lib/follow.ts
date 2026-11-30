@@ -107,6 +107,25 @@ export function initFollow(): FollowState {
   };
 }
 
+/** 循环边界重开：保留累计统计，只清空单遍进度；未结算的持音不计入时值。 */
+export function rearmFollow(state: FollowState): FollowState {
+  return {
+    ...state,
+    index: 0,
+    combo: 0,
+    done: false,
+    last: null,
+    lastHitAt: 0,
+    prevMidi: null,
+    originMs: null,
+    onsetMs: null,
+    seen: [],
+    history: [...state.history],
+    lastHitOnsetMs: null,
+    lastHitExpectedMs: null,
+  };
+}
+
 function pushHistory(s: FollowState, event: JudgmentEvent) {
   s.history.push(event);
   if (s.history.length > HISTORY_LIMIT) s.history = s.history.slice(-HISTORY_LIMIT);

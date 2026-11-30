@@ -5,10 +5,7 @@ interface Props {
   onRetry?: () => void;
 }
 
-/**
- * WebGL 不可用/上下文丢失时的 DOM 回退面板（Phase 8）：
- * 纯 DOM + 玻璃风格，不依赖 three/WebGL，确保不白屏；提供重试入口。
- */
+/** WebGL 不可用/上下文丢失时的 DOM 回退面板，不依赖 three/WebGL。 */
 export default function WebGLFallback({ message, onRetry }: Props) {
   return (
     <div
@@ -23,10 +20,9 @@ export default function WebGLFallback({ message, onRetry }: Props) {
         gap: 12,
         padding: 24,
         textAlign: "center",
-        background: C.glass,
-        backdropFilter: "blur(14px)",
-        borderRadius: 16,
-        border: `1px solid ${C.line}`,
+        background: C.ink,
+        border: `1px solid ${C.cyan}`,
+        boxShadow: `4px 4px 0 ${C.pink}`,
       }}
     >
       <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden style={{ opacity: 0.7 }}>
@@ -34,10 +30,10 @@ export default function WebGLFallback({ message, onRetry }: Props) {
         <circle cx="6.5" cy="18" r="2.5" stroke={C.primary} strokeWidth="1.6" />
         <circle cx="16.5" cy="16" r="2.5" stroke={C.primary} strokeWidth="1.6" />
       </svg>
-      <div style={{ fontSize: 14, fontWeight: 700, color: C.ink }}>3D 舞台暂不可用</div>
-      <div style={{ fontSize: 12, color: C.ink2, maxWidth: 420, lineHeight: 1.7 }}>{message}</div>
+      <div style={{ fontSize: 14, fontWeight: 700, color: C.surface }}>3D 舞台暂不可用</div>
+      <div style={{ fontSize: 12, color: C.line, maxWidth: 420, lineHeight: 1.7 }}>{message}</div>
       {onRetry && (
-        <button className="btn on-grad" style={{ borderRadius: 12, padding: "6px 18px" }} onClick={onRetry}>
+        <button className="btn on-grad" style={{ borderRadius: 4, padding: "6px 18px" }} onClick={onRetry}>
           重试
         </button>
       )}

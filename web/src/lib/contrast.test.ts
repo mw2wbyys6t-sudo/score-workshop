@@ -18,12 +18,20 @@ describe("contrastRatio", () => {
     expect(contrastRatio("#FFFFFF", "#000000")).toBeCloseTo(21, 5);
   });
 
-  it("passes AA for white on primary #4F46E5", () => {
-    expect(contrastRatio("#FFFFFF", "#4F46E5")).toBeGreaterThanOrEqual(4.5);
+  it("passes AA for white on action red #D93423", () => {
+    expect(contrastRatio("#FFFFFF", "#D93423")).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("fails normal-text AA for white on gradient end #8B5CF6", () => {
-    expect(contrastRatio("#FFFFFF", "#8B5CF6")).toBeLessThan(4.5);
+  it("passes AA for ink on signal cyan #25E6D2", () => {
+    expect(contrastRatio("#10151A", "#25E6D2")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("passes AA for ink on signal pink #F24AA6", () => {
+    expect(contrastRatio("#10151A", "#F24AA6")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("fails normal-text AA for white on decorative red #E33B27", () => {
+    expect(contrastRatio("#FFFFFF", "#E33B27")).toBeLessThan(4.5);
   });
 
   it("fails normal-text AA for ink3 #9AA0B4 on white", () => {
@@ -34,15 +42,15 @@ describe("contrastRatio", () => {
     expect(contrastRatio("#047857", "#E7F8F2")).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("passes AA for accentText #BE123C on accentSoft #FFE9EE", () => {
-    expect(contrastRatio("#BE123C", "#FFE9EE")).toBeGreaterThanOrEqual(4.5);
+  it("passes AA for accentText #A32017 on accentSoft #FCE8E2", () => {
+    expect(contrastRatio("#A32017", "#FCE8E2")).toBeGreaterThanOrEqual(4.5);
   });
 });
 
 describe("meetsTextAA", () => {
   it("requires 4.5 for normal text and 3 for large text", () => {
-    expect(meetsTextAA("#FFFFFF", "#4F46E5")).toBe(true);
-    expect(meetsTextAA("#FFFFFF", "#8B5CF6")).toBe(false);
-    expect(meetsTextAA("#FFFFFF", "#8B5CF6", true)).toBe(true);
+    expect(meetsTextAA("#FFFFFF", "#D93423")).toBe(true);
+    expect(meetsTextAA("#FFFFFF", "#E33B27")).toBe(false);
+    expect(meetsTextAA("#FFFFFF", "#E33B27", true)).toBe(true);
   });
 });

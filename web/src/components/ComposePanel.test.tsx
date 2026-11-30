@@ -1,8 +1,25 @@
+import { Children, isValidElement, type ReactNode } from "react";
 import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import ComposePanel from "./ComposePanel";
-import { DEFAULT_COMPOSE_PARAMS } from "../lib/composer";
+import { DEFAULT_COMPOSE_PARAMS, type ComposeParams } from "../lib/composer";
+
+interface ControlProps {
+  id?: string;
+  children?: ReactNode;
+  onChange?: (event: { target: { value: string } }) => void;
+  onBlur?: (event: { target: { value: string } }) => void;
+}
+
+function findControl(node: ReactNode, id: string): ControlProps | undefined {
+  let found: ControlProps | undefined;
+  Children.forEach(node, (child) => {
+    if (found || !isValidElement<ControlProps>(child)) return;
+    found = child.props.id === id ? child.props : findControl(child.props.children, id);
+  });
+  return found;
+}
 
 const props: ComponentProps<typeof ComposePanel> = {
   params: DEFAULT_COMPOSE_PARAMS,
@@ -63,5 +80,30 @@ describe("ComposePanel controls", () => {
     const html = render();
     expect(html).toMatch(/<button[^>]*btn-primary[^>]*>生成乐谱/);
     expect(html).toContain('aria-label="关闭创作面板"');
+  });
+
+  it("keeps intermediate BPM keystrokes so a valid three-digit tempo can be entered", () => {
+    let params: ComposeParams = { ...DEFAULT_COMPOSE_PARAMS, bpm: 208 };
+    let replace = true;
+    for (const digit of "132") {
+      const raw = replace ? digit : String(params.bpm) + digit;
+      const control = findControl(ComposePanel({ ...props, params, onChange: (next) => { params = next; } }), "compose-bpm");
+      expect(control?.onChange).toBeTypeOf("function");
+      control?.onChange?.({ target: { value: raw } });
+      replace = false;
+    }
+    expect(params.bpm).toBe(132);
+    const control = findControl(ComposePanel({ ...props, params, onChange: (next) => { params = next; } }), "compose-bpm");
+    control?.onBlur?.({ target: { value: String(params.bpm) } });
+    expect(params.bpm).toBe(132);
+  });
+
+  it("clamps an incomplete BPM when the input loses focus", () => {
+    let params: ComposeParams = { ...DEFAULT_COMPOSE_PARAMS, bpm: 208 };
+    const control = findControl(ComposePanel({ ...props, params, onChange: (next) => { params = next; } }), "compose-bpm");
+    expect(control?.onBlur).toBeTypeOf("function");
+    control?.onChange?.({ target: { value: "1" } });
+    control?.onBlur?.({ target: { value: String(params.bpm) } });
+    expect(params.bpm).toBe(40);
   });
 });

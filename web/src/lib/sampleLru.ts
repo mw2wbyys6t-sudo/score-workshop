@@ -68,10 +68,9 @@ export class SampleLru<K, V> {
     if (!Number.isFinite(weight) || weight < 0) {
       throw new RangeError(`SampleLru weight must be a non-negative finite number; received ${weight}`);
     }
-    const previous = this.entries.get(key);
-    if (previous) {
-      this.totalWeight -= previous.weight;
-      this.entries.delete(key);
+    if (this.entries.has(key)) {
+      // 先移除旧值并释放，再插入新值，避免淘汰回调误伤同 key 的新条目。
+      this.delete(key);
     }
     this.entries.set(key, { value, weight });
     this.totalWeight += weight;

@@ -43,3 +43,16 @@ __pycache__/
 .vscode/
 .idea/
 *.swp
+
+# 本地智能体会话、临时验证页与个人项目数据（不属于产品源码）
+/.superpowers/
+/.创乐工坊.qoder.site
+/data/projects/
+/web/task*-browser.html
+/web/score-workshop-web@0.1.0
+/web/tsc
+/web/vitest
+
+# 原始视觉生成素材（发布所需成品已整理至 web/public）
+/vibe_images/
+/vibe_videos/

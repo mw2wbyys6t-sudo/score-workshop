@@ -97,7 +97,7 @@ export default function DrumView({ events, score, partIndex = 0, playheadBeats, 
   });
 
   if (layout.hits.length === 0) {
-    out.push(<text key={key++} x={LABEL_W + 16} y={TOP + gridH / 2} fontSize={12} fill={C.ink2}>暂无鼓事件 — 在 3D 舞台点按鼓件，或加载含鼓轨的项目</text>);
+    out.push(<text key={key++} x={LABEL_W + 16} y={TOP + gridH / 2} fontSize={12} fill={C.ink2}>暂无鼓事件 — 使用鼓采样试听，或加载含鼓轨的项目</text>);
   }
 
   if (cursorX != null) out.push(<line key={key++} data-playhead x1={cursorX} x2={cursorX} y1={TOP - 6} y2={TOP + gridH + 6} stroke={C.accent} strokeWidth={2} />);

@@ -1,6 +1,8 @@
 // Phase 7：练习循环区间（纯计算）。小节范围（1 起、含端点）→ 播放秒区间。
 // 与 player.playScore 的 startSec/endSec 协同；rate 缩放由调用方在播放边界换算。
 import type { BeatInfo, MusicalScore } from "../types";
+import { secondsToTick, type LoopRange as TransportLoopRange } from "./ensembleTransport";
+import type { MusicProject } from "./musicIr";
 
 export interface LoopRange {
   fromMeasure: number;
@@ -44,4 +46,25 @@ export function loopBounds(score: MusicalScore, range: LoopRange | null | undefi
     if (index < hi) toSec += duration;
   });
   return { fromSec, toSec, fromMeasure: lo, toMeasure: hi };
+}
+
+export function resolveLoopTicks(
+  score: MusicalScore | null,
+  range: LoopRange | null,
+  beat: BeatInfo | null,
+  project: MusicProject | null,
+): TransportLoopRange | null {
+  if (!score || !project) return null;
+  const durationTick = project.tracks.reduce(
+    (maximum, track) => track.events.reduce((trackMaximum, event) => Math.max(trackMaximum, event.tick + event.durationTicks), maximum),
+    0,
+  );
+  if (durationTick <= 0) return null;
+  const bounds = loopBounds(score, range, beat);
+  if (range && !bounds) return null;
+  const startTick = bounds ? Math.round(secondsToTick(bounds.fromSec, project.tempoMap, project.ppq)) : 0;
+  const endTick = bounds ? Math.round(secondsToTick(bounds.toSec, project.tempoMap, project.ppq)) : durationTick;
+  const start = Math.min(durationTick, Math.max(0, startTick));
+  const end = Math.min(durationTick, Math.max(0, endTick));
+  return end > start ? { startTick: start, endTick: end } : null;
 }

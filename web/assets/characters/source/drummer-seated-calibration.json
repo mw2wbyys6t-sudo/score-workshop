@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "image": "drummer-seated-reference.png",
+  "imageSize": [558, 695],
+  "imageSha256": "e5cd4edcd985745d474515fcbda49dd1d3b9f12fbfe8cfc4d81b80981556534d",
+  "pose": "seated",
+  "coordinateSpace": "image pixels from top-left; model is right-handed Y-up, Z toward the drums",
+  "pixelToModel": {
+    "originPixel": [279, 630],
+    "scale": 0.0038
+  },
+  "landmarks": [
+    { "name": "head", "pixel": [279, 105], "normalized": [0.5, 0.151079], "model": [0, 1.995, 0] },
+    { "name": "neck", "pixel": [279, 180], "normalized": [0.5, 0.258993], "model": [0, 1.71, 0] },
+    { "name": "shoulderLeft", "pixel": [205, 205], "normalized": [0.367384, 0.294964], "model": [-0.2812, 1.615, 0] },
+    { "name": "shoulderRight", "pixel": [355, 205], "normalized": [0.636201, 0.294964], "model": [0.2888, 1.615, 0] },
+    { "name": "elbowLeft", "pixel": [160, 280], "normalized": [0.286738, 0.402878], "model": [-0.4522, 1.33, 0.2] },
+    { "name": "elbowRight", "pixel": [410, 280], "normalized": [0.734767, 0.402878], "model": [0.4978, 1.33, 0.2] },
+    { "name": "handLeft", "pixel": [190, 335], "normalized": [0.340502, 0.482014], "model": [-0.3382, 1.121, 0.5] },
+    { "name": "handRight", "pixel": [380, 335], "normalized": [0.681004, 0.482014], "model": [0.3838, 1.121, 0.5] },
+    { "name": "hip", "pixel": [279, 385], "normalized": [0.5, 0.553957], "model": [0, 0.931, 0] },
+    { "name": "kneeLeft", "pixel": [205, 440], "normalized": [0.367384, 0.633094], "model": [-0.2812, 0.722, 0.52] },
+    { "name": "kneeRight", "pixel": [365, 440], "normalized": [0.654122, 0.633094], "model": [0.3268, 0.722, 0.52] },
+    { "name": "ankleLeft", "pixel": [190, 610], "normalized": [0.340502, 0.877698], "model": [-0.3382, 0.076, 0.58] },
+    { "name": "ankleRight", "pixel": [395, 610], "normalized": [0.707885, 0.877698], "model": [0.4408, 0.076, 0.58] }
+  ],
+  "drumTargets": [
+    { "name": "hiHat", "pixel": [135, 340], "normalized": [0.241935, 0.489209], "model": [-0.5472, 1.102, 0.38], "hand": "Left" },
+    { "name": "snare", "pixel": [245, 380], "normalized": [0.439068, 0.546763], "model": [-0.1292, 0.95, 0.52], "hand": "Left" },
+    { "name": "tom", "pixel": [335, 325], "normalized": [0.600358, 0.467626], "model": [0.2128, 1.159, 0.48], "hand": "Right" },
+    { "name": "floorTom", "pixel": [445, 455], "normalized": [0.797491, 0.654676], "model": [0.6308, 0.665, 0.4], "hand": "Right" },
+    { "name": "kick", "pixel": [285, 565], "normalized": [0.510753, 0.81295], "model": [0.0228, 0.247, 0.78], "foot": "Right" },
+    { "name": "hiHatPedal", "pixel": [148, 505], "normalized": [0.265233, 0.726619], "model": [-0.4978, 0.475, 0.65], "foot": "Left" }
+  ],
+  "checks": {
+    "headToAnklePixel": 505,
+    "shoulderWidthPixel": 150,
+    "hipToKneePixel": 55,
+    "kneeToAnklePixel": 170,
+    "leftHandToSnarePixel": 71.589,
+    "rightHandToTomPixel": 46.098,
+    "seatedKneeForwardOfHip": true,
+    "feetGrounded": true
+  }
+}

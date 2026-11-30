@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { access, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { copySiteStaticFiles } from "./build-site-assets.mjs";
+import { copySiteStaticFiles, stageAssetPaths, verifySiteAssets } from "./build-site-assets.mjs";
 
 const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC_DIR = path.join(WEB_ROOT, "qoder-site-public");
@@ -23,6 +23,8 @@ if (!(await exists(path.join(PUBLIC_DIR, "samples", "guitar.json")))) {
     cwd: WEB_ROOT,
     stdio: "inherit",
   });
+} else {
+  await verifySiteAssets();
 }
 await copySiteStaticFiles();
 
@@ -35,19 +37,24 @@ execFileSync(process.execPath, [path.join(WEB_ROOT, "node_modules", "vite", "bin
 const required = [
   "index.html",
   "favicon.svg",
-  "site/hero-band.svg",
-  "models/guitar.glb",
-  "models/piano.glb",
-  "models/bass.glb",
-  "models/drum_kit.glb",
+  "brand/creator-workshop-headphones-woman-selected-icon-128.png",
+  "brand/creator-workshop-headphones-woman-selected-icon-192.png",
+  "site/hero-band-live.webp",
+  "site/band-show-poster.png",
+  "site/band-show-loop.webm",
+  "site/band-show-loop.mp4",
+  ...stageAssetPaths(),
   "samples/guitar.json",
   "samples/piano.json",
   "samples/bass.json",
   "samples/drums.json",
+  "local-library/index.json",
+  "local-library/five-twenty-am.json",
 ];
 for (const relative of required) {
   if (!(await exists(path.join(OUTPUT_DIR, relative)))) throw new Error(`site build missing ${relative}`);
 }
+await verifySiteAssets(OUTPUT_DIR);
 
 const files = [];
 async function walk(dir) {

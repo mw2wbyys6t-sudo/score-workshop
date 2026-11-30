@@ -103,15 +103,21 @@ describe("musicalScoreToProject", () => {
     expect(tied.map((e) => e.type === "note" && e.articulation)).toEqual(["tie-start", "tie-stop"]);
   });
 
-  it("reports view metadata and beat grid as explicit information loss", () => {
-    const { loss } = musicalScoreToProject(score(), beat, "guitar", { now: NOW });
-    const fields = loss.map((l) => l.field);
-    expect(fields).toContain("time_sig");
-    expect(fields).toContain("key_fifths");
-    expect(fields).toContain("meter_source");
-    expect(fields).toContain("beat.beats");
-    expect(fields).toContain("beat.downbeats");
-    expect(loss.every((l) => l.detail.length > 0)).toBe(true);
+  it("preserves score metadata and beat grids in the project instead of reporting loss", () => {
+    const original = score({ time_sig: { beats: 3, beat_type: 4 }, key_fifths: -2, meter_source: "user" });
+    const { project, loss } = musicalScoreToProject(original, beat, "guitar", { now: NOW });
+    expect(project.timeSig).toEqual(original.time_sig);
+    expect(project.keyFifths).toBe(-2);
+    expect(project.meterSource).toBe("user");
+    expect(project.viewDivisions).toBe(original.divisions);
+    expect(project.beatGrid).toEqual({ beats: beat.beats, downbeats: beat.downbeats });
+    expect(loss.map((entry) => entry.field)).not.toEqual(expect.arrayContaining(["time_sig", "key_fifths", "meter_source", "beat.beats", "beat.downbeats"]));
+  });
+
+  it("falls back to a finite default tempo when beat bpm is not finite", () => {
+    const { project } = musicalScoreToProject(score(), { ...beat, bpm: Number.POSITIVE_INFINITY }, "guitar", { now: NOW });
+    expect(project.tempoMap).toEqual([{ tick: 0, bpm: 120 }]);
+    expect(validateMusicProject(project)).toEqual([]);
   });
 
   it("reports tuplet and non-integer tick rounding as loss instead of silently dropping", () => {
@@ -170,12 +176,15 @@ describe("projectToMusicalScore", () => {
     expect(chord.is_rest).toBe(false);
   });
 
-  it("defaults view metadata to 4/4, key 0, divisions 12 when options omitted", () => {
-    const { project } = musicalScoreToProject(score(), null, "guitar", { now: NOW });
+  it("uses persisted view metadata when conversion options are omitted", () => {
+    const original = score({ time_sig: { beats: 6, beat_type: 8 }, key_fifths: 3, divisions: 24, meter_source: "detected" });
+    const { project } = musicalScoreToProject(original, beat, "guitar", { now: NOW });
     const { score: back } = projectToMusicalScore(project, "P1");
-    expect(back.time_sig).toEqual({ beats: 4, beat_type: 4 });
-    expect(back.key_fifths).toBe(0);
-    expect(back.divisions).toBe(12);
+    expect(back.time_sig).toEqual(original.time_sig);
+    expect(back.key_fifths).toBe(3);
+    expect(back.divisions).toBe(24);
+    expect(back.meter_source).toBe("detected");
+    expect(back.parts[0].id).toBe("P1");
   });
 
   it("throws for an unknown track id", () => {
@@ -241,8 +250,40 @@ describe("validateMusicProject", () => {
     expect(validateMusicProject({ ...p, tracks: [{ ...p.tracks[0], events: [{ ...ev, velocity: 0 }] }] }).join()).toMatch(/velocity/);
   });
 
-  it("rejects non-object input and empty tempoMap", () => {
+  it("rejects malformed optional view and audio metadata", () => {
+    const invalid = [
+      { timeSig: { beats: 0, beat_type: 4 } },
+      { keyFifths: 8 },
+      { viewDivisions: 0 },
+      { durationSeconds: Number.POSITIVE_INFINITY },
+      { peaks: [Number.NaN] },
+      { beatGrid: { beats: [-1], downbeats: [0] } },
+    ];
+    for (const patch of invalid) {
+      expect(validateMusicProject({ ...valid(), ...patch }).length, JSON.stringify(patch)).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps legacy projects without optional metadata compatible with defaults", () => {
+    const legacy = valid();
+    delete legacy.timeSig;
+    delete legacy.keyFifths;
+    delete legacy.meterSource;
+    delete legacy.viewDivisions;
+    delete legacy.durationSeconds;
+    delete legacy.peaks;
+    delete legacy.beatGrid;
+    expect(validateMusicProject(legacy)).toEqual([]);
+    const { score } = projectToMusicalScore(legacy, "P1");
+    expect(score.time_sig).toEqual({ beats: 4, beat_type: 4 });
+    expect(score.key_fifths).toBe(0);
+    expect(score.divisions).toBe(12);
+  });
+
+  it("rejects non-object input, empty tempoMap and non-finite tempo", () => {
     expect(validateMusicProject(null).length).toBeGreaterThan(0);
     expect(validateMusicProject({ ...valid(), tempoMap: [] }).join()).toMatch(/tempoMap/);
+    expect(validateMusicProject({ ...valid(), tempoMap: [{ tick: 0, bpm: Number.POSITIVE_INFINITY }] }).join()).toMatch(/tempoMap/);
+    expect(validateMusicProject({ ...valid(), tempoMap: [{ tick: 0, bpm: Number.NaN }] }).join()).toMatch(/tempoMap/);
   });
 });

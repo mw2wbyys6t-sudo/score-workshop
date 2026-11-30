@@ -8,6 +8,7 @@ const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const SOURCE_ROOT = path.join(WEB_ROOT, "public");
 const OUTPUT_ROOT = path.join(WEB_ROOT, "qoder-site-public");
 const REPORT_PATH = "F:/tmp/chuangyue-qoder-site-assets.json";
+const INSTRUMENTS = ["guitar", "piano", "bass", "drums"];
 const PITCHED_INTERVALS = { guitar: 2, piano: 4, bass: 1 };
 const MP3_BITRATE = "96k";
 const MAX_TOTAL_BYTES = 80 * 1024 * 1024;
@@ -68,21 +69,75 @@ function rewriteSamplePaths(groups) {
   }));
 }
 
-function validateManifestShape(manifest) {
+function isNonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isMidiInteger(value) {
+  return Number.isInteger(value) && value >= 0 && value <= 127;
+}
+
+function isVelocityInteger(value) {
+  return Number.isInteger(value) && value >= 1 && value <= 127;
+}
+
+function isSafeSamplePath(value) {
+  if (typeof value !== "string" || value.length === 0) return false;
+  if (value.includes("\\") || value.startsWith("/") || /^[a-z]:/i.test(value)) return false;
+  return value.split("/").every((segment) => segment.length > 0 && segment !== "." && segment !== "..");
+}
+
+function validateManifestShape(manifest, instrument) {
+  if (manifest?.version !== 1 || manifest.instrument !== instrument) throw new Error(`stale ${instrument} manifest header`);
+  if (!isNonEmptyString(manifest.license)) throw new Error(`invalid ${instrument} license`);
+  const source = manifest.source;
+  if (!source || typeof source !== "object" || Array.isArray(source) || !isNonEmptyString(source.url) || !isNonEmptyString(source.version)) {
+    throw new Error(`invalid ${instrument} source`);
+  }
+  if (source.archiveSha256 !== undefined && (typeof source.archiveSha256 !== "string" || !/^[a-f0-9]{64}$/i.test(source.archiveSha256))) {
+    throw new Error(`invalid ${instrument} source`);
+  }
+  if (!Array.isArray(manifest.groups) || manifest.groups.length === 0) throw new Error(`stale ${instrument} manifest groups`);
+  if (!manifest.checksums || typeof manifest.checksums !== "object" || Array.isArray(manifest.checksums)) {
+    throw new Error(`stale ${instrument} manifest checksums`);
+  }
   const variants = [];
   for (const group of manifest.groups) {
-    if (!group.key || !group.piece || !group.technique || !group.layers.length) throw new Error(`invalid group ${group.key}`);
+    if (!isNonEmptyString(group?.key) || !isNonEmptyString(group.piece) || !isNonEmptyString(group.technique) || !Array.isArray(group.layers) || !group.layers.length) {
+      throw new Error(`invalid group ${group?.key}`);
+    }
     for (const layer of group.layers) {
-      if (layer.low > layer.high || layer.center < layer.low || layer.center > layer.high) throw new Error(`invalid range ${group.key}`);
+      if (!layer || !isMidiInteger(layer.low) || !isMidiInteger(layer.high) || !isMidiInteger(layer.center)
+        || layer.low > layer.high || layer.center < layer.low || layer.center > layer.high
+        || !Array.isArray(layer.variants) || !layer.variants.length) {
+        throw new Error(`invalid range ${group.key}`);
+      }
+      if (!isVelocityInteger(layer.velocityLow) || !isVelocityInteger(layer.velocityHigh) || layer.velocityLow > layer.velocityHigh) {
+        throw new Error(`invalid velocity ${group.key}`);
+      }
       for (const variant of layer.variants) {
+        if (!isSafeSamplePath(variant)) throw new Error(`unsafe sample path ${variant}`);
         if (!/\.(flac|mp3|ogg|m4a)$/i.test(variant)) throw new Error(`invalid sample extension ${variant}`);
         variants.push(variant);
       }
     }
   }
   const unique = [...new Set(variants)];
-  if (unique.length !== Object.keys(manifest.checksums).length) throw new Error("checksum count mismatch");
-  for (const variant of unique) if (!manifest.checksums[variant]) throw new Error(`missing checksum ${variant}`);
+  const checksumKeys = Object.keys(manifest.checksums);
+  if (unique.length !== checksumKeys.length || !checksumKeys.every((key) => unique.includes(key))) {
+    throw new Error("checksum count mismatch");
+  }
+  for (const variant of unique) {
+    if (typeof manifest.checksums[variant] !== "string" || !/^[a-f0-9]{64}$/i.test(manifest.checksums[variant])) {
+      throw new Error(`missing or invalid checksum ${variant}`);
+    }
+  }
+  const expectedInterval = instrument === "drums" ? 0 : PITCHED_INTERVALS[instrument];
+  if (manifest.demoTrim?.sampleInterval !== expectedInterval || manifest.demoTrim.codec !== "mp3" || manifest.demoTrim.bitrate !== MP3_BITRATE
+    || !Number.isInteger(manifest.demoTrim.originalSamples) || manifest.demoTrim.originalSamples < 1
+    || !Number.isInteger(manifest.demoTrim.retainedSamples) || manifest.demoTrim.retainedSamples < 1) {
+    throw new Error(`stale ${instrument} manifest build settings`);
+  }
 }
 
 async function fileSize(file) {
@@ -142,7 +197,7 @@ async function buildInstrument(instrument) {
       bitrate: MP3_BITRATE,
     },
   };
-  validateManifestShape(manifest);
+  validateManifestShape(manifest, instrument);
   await writeFile(path.join(OUTPUT_ROOT, "samples", `${instrument}.json`), JSON.stringify(manifest), "utf8");
   return {
     instrument,
@@ -155,16 +210,39 @@ async function buildInstrument(instrument) {
   };
 }
 
+export function stageAssetPaths() {
+  const roles = ["vocalist", "guitarist", "keyboardist", "bassist", "drummer"];
+  return [
+    ...roles.flatMap((role) => [
+      `characters/posed/${role === "drummer" ? "drummer-seated" : role}-body.png`,
+      `characters/posed/${role}-hand-l.png`,
+      `characters/posed/${role}-hand-r.png`,
+    ]),
+    "characters/props/microphone-prop.svg",
+    "characters/props/guitar-prop.svg",
+    "characters/props/keytar-prop.svg",
+    "characters/props/bass-prop.svg",
+    "characters/props/drumstick.svg",
+  ];
+}
+
 export async function copySiteStaticFiles() {
-  await mkdir(path.join(OUTPUT_ROOT, "models"), { recursive: true });
   await mkdir(path.join(OUTPUT_ROOT, "site"), { recursive: true });
   await mkdir(path.join(OUTPUT_ROOT, "characters"), { recursive: true });
-  const modelNames = ["guitar.glb", "piano.glb", "bass.glb", "drum_kit.glb"];
-  for (const name of modelNames) {
-    await copyFile(path.join(SOURCE_ROOT, "models", name), path.join(OUTPUT_ROOT, "models", name));
+  for (const relative of stageAssetPaths()) {
+    const output = path.join(OUTPUT_ROOT, relative);
+    await mkdir(path.dirname(output), { recursive: true });
+    await copyFile(path.join(SOURCE_ROOT, relative), output);
   }
   await copyFile(path.join(SOURCE_ROOT, "favicon.svg"), path.join(OUTPUT_ROOT, "favicon.svg"));
-  await copyFile(path.join(SOURCE_ROOT, "site", "hero-band.svg"), path.join(OUTPUT_ROOT, "site", "hero-band.svg"));
+  await mkdir(path.join(OUTPUT_ROOT, "brand"), { recursive: true });
+  for (const size of [32, 64, 128, 192]) {
+    const name = `creator-workshop-headphones-woman-selected-icon-${size}.png`;
+    await copyFile(path.join(SOURCE_ROOT, "brand", name), path.join(OUTPUT_ROOT, "brand", name));
+  }
+  for (const name of ["hero-band-live.webp", "band-show-poster.png", "band-show-loop.webm", "band-show-loop.mp4"]) {
+    await copyFile(path.join(SOURCE_ROOT, "site", name), path.join(OUTPUT_ROOT, "site", name));
+  }
   const { readdir } = await import("node:fs/promises");
   await mkdir(path.join(OUTPUT_ROOT, "characters", "props"), { recursive: true });
   await mkdir(path.join(OUTPUT_ROOT, "characters", "hands"), { recursive: true });
@@ -184,34 +262,58 @@ export async function copySiteStaticFiles() {
     }
   }
   await copyFile(path.join(SOURCE_ROOT, "samples", "LICENSE.txt"), path.join(OUTPUT_ROOT, "samples", "LICENSE.txt"));
-}
-
-async function verifyAllFiles(manifests) {
-  for (const { instrument, manifest } of manifests) {
-    for (const [variant, expected] of Object.entries(manifest.checksums)) {
-      const file = path.join(OUTPUT_ROOT, "samples", variant);
-      const actual = sha256(await readFile(file));
-      if (actual !== expected) throw new Error(`checksum mismatch: ${instrument}/${variant}`);
+  await mkdir(path.join(OUTPUT_ROOT, "local-library"), { recursive: true });
+  for (const entry of await readdir(path.join(SOURCE_ROOT, "local-library"), { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".json")) {
+      await copyFile(path.join(SOURCE_ROOT, "local-library", entry.name), path.join(OUTPUT_ROOT, "local-library", entry.name));
     }
   }
+}
+
+async function verifyAllFiles(manifests, outputRoot = OUTPUT_ROOT) {
+  for (const { manifest } of manifests) {
+    for (const [variant, expected] of Object.entries(manifest.checksums)) {
+      const file = path.join(outputRoot, "samples", variant);
+      let bytes;
+      try {
+        bytes = await readFile(file);
+      } catch (error) {
+        if (error?.code === "ENOENT") throw new Error(`missing sample: ${variant}`);
+        throw error;
+      }
+      const actual = sha256(bytes);
+      if (actual !== expected.toLowerCase()) throw new Error(`checksum mismatch: ${variant}`);
+    }
+  }
+}
+
+export async function verifySiteAssets(outputRoot = OUTPUT_ROOT) {
+  const manifests = [];
+  for (const instrument of INSTRUMENTS) {
+    let manifest;
+    try {
+      manifest = JSON.parse(await readFile(path.join(outputRoot, "samples", `${instrument}.json`), "utf8"));
+    } catch (error) {
+      if (error?.code === "ENOENT") throw new Error(`missing sample manifest: ${instrument}.json`);
+      throw error;
+    }
+    validateManifestShape(manifest, instrument);
+    manifests.push({ instrument, manifest });
+  }
+  await verifyAllFiles(manifests, outputRoot);
+  return manifests.map(({ instrument }) => instrument);
 }
 
 export async function buildSiteAssets() {
   await rm(OUTPUT_ROOT, { recursive: true, force: true });
   await mkdir(OUTPUT_ROOT, { recursive: true });
-  const instruments = ["guitar", "piano", "bass", "drums"];
   const summaries = [];
-  const manifests = [];
-  for (const instrument of instruments) {
+  for (const instrument of INSTRUMENTS) {
     const summary = await buildInstrument(instrument);
     summaries.push(summary);
-    manifests.push({
-      instrument,
-      manifest: JSON.parse(await readFile(path.join(OUTPUT_ROOT, "samples", `${instrument}.json`), "utf8")),
-    });
   }
   await copySiteStaticFiles();
-  await verifyAllFiles(manifests);
+  await verifySiteAssets();
 
   const files = [];
   async function walk(dir) {

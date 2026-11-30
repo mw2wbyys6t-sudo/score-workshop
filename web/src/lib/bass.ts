@@ -57,7 +57,7 @@ export function canPlayBassMidi(midi: number): boolean {
 }
 
 export function bassUnsupportedMessage(): string {
-  return "该音在 3D 指板上存在，但贝斯采样从 MIDI 33 开始，暂不发声。";
+  return "该音超出贝斯采样音域（采样从 MIDI 33 开始），暂不发声。";
 }
 
 export interface StringHit {

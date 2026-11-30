@@ -59,7 +59,7 @@ export default function FollowPanel({ active, onToggle, disabled, state, targets
       {active && error && <span style={{ ...hint, color: C.accentText }}>{error}</span>}
       {active && !error && (
         <>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, border: `2px solid ${feedback}`, borderRadius: 10, padding: "4px 10px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, border: `2px solid ${feedback}`, borderRadius: 4, padding: "4px 10px" }}>
             <span style={hint}>{listening ? "目标" : "等麦克风"}</span>
             <b style={{ fontSize: chord ? 14 : 18, color: feedback, fontVariantNumeric: "tabular-nums" }}>
               {state.done ? "完成✓" : current ? (chord ? chord.map(midiToName).join(" ") : midiToName(current.midi)) : "—"}
@@ -72,7 +72,7 @@ export default function FollowPanel({ active, onToggle, disabled, state, targets
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
             <span style={{ color: C.successText }}>✓ 命中 {state.hits}</span>
             <span style={{ color: C.accentText }}>✗ 弹错 {state.misses}</span>
-            <span style={{ color: C.violet }}>⚡ 连击 {state.combo}</span>
+            <span style={{ color: C.accentText }}>⚡ 连击 {state.combo}</span>
             <span style={hint}>最佳 {state.bestCombo}</span>
           </div>
           <div className="practice-stats" style={{ display: "flex", flexWrap: "wrap", gap: 8, fontVariantNumeric: "tabular-nums" }}>

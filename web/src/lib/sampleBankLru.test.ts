@@ -67,7 +67,7 @@ class FakeVoice implements SampleVoice {
 function harness(value = manifest()) {
   const voices: FakeVoice[] = [];
   const buffersByUrl = new Map<string, FakeBuffer[]>();
-  const loadBuffer = vi.fn(async (url: string, _expectedSha256: string) => {
+  const loadBuffer = vi.fn(async (url: string, _expectedSha256: string, _signal?: AbortSignal) => {
     const buffer: FakeBuffer = { url, dispose: vi.fn() };
     const list = buffersByUrl.get(url) ?? [];
     list.push(buffer);
@@ -119,6 +119,29 @@ describe("sampleBank LRU 采样缓存", () => {
     expect(h.buffersByUrl.get("four.flac")![0].dispose).not.toHaveBeenCalled();
   });
 
+  it("stop 后清理整 bank 旧操作已解码的部分缓存", async () => {
+    const h = harness();
+    const bank = createSampleBank(h.dependencies, { cacheBudgetBytes: 8 });
+    let release!: (buffer: Tone.ToneAudioBuffer) => void;
+    const load = h.loadBuffer.getMockImplementation()!;
+    h.loadBuffer.mockImplementation(async (url, expectedSha256, signal) => {
+      if (url === "two.flac") return new Promise((resolve) => { release = resolve; });
+      return load(url, expectedSha256, signal);
+    });
+    const loading = bank.loadInstrument("bass");
+    await vi.waitFor(() => expect(h.loadBuffer).toHaveBeenCalledTimes(2));
+    expect(bank.getCacheStats().entries).toBe(1);
+    bank.stopSamples();
+    const stale: FakeBuffer = { url: "two.flac", dispose: vi.fn() };
+    release(stale as unknown as Tone.ToneAudioBuffer);
+    await loading;
+
+    expect(bank.getCacheStats().entries).toBe(0);
+    expect(h.buffersByUrl.get("one.flac")![0].dispose).toHaveBeenCalledOnce();
+    expect(stale.dispose).toHaveBeenCalledOnce();
+    expect(bank.getStatus("bass").state).toBe("idle");
+  });
+
   it("播放被淘汰采样时按 checksum 按需重新加载并再次入缓存", async () => {
     const h = harness();
     const bank = createSampleBank(h.dependencies, { cacheBudgetBytes: 2 });
@@ -126,10 +149,58 @@ describe("sampleBank LRU 采样缓存", () => {
     // round robin 第一发选中 one.flac（已被淘汰）→ 重新加载
     await bank.playSample("bass", 37, 60, 0.5);
     expect(h.loadBuffer).toHaveBeenCalledTimes(5);
-    expect(h.loadBuffer).toHaveBeenLastCalledWith("one.flac", "a".repeat(64));
+    expect(h.loadBuffer).toHaveBeenLastCalledWith("one.flac", "a".repeat(64), expect.any(AbortSignal));
     expect((h.voices[0].buffer as unknown as FakeBuffer).url).toBe("one.flac");
     expect(bank.getCacheStats().entries).toBe(2);
     expect(h.buffersByUrl.get("three.flac")![0].dispose).toHaveBeenCalledOnce();
+  });
+
+  it("同一被淘汰采样的并发按需重载只下载一次并共享 buffer", async () => {
+    const h = harness();
+    const bank = createSampleBank(h.dependencies, { cacheBudgetBytes: 2 });
+    await bank.loadInstrument("bass");
+    let release!: (buffer: Tone.ToneAudioBuffer) => void;
+    h.loadBuffer.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    const first = bank.playSample("bass", 37, 90, 0.5);
+    const second = bank.playSample("bass", 37, 90, 0.5);
+    await vi.waitFor(() => expect(h.loadBuffer).toHaveBeenCalledTimes(5));
+    const reloaded: FakeBuffer = { url: "one.flac", dispose: vi.fn() };
+    release(reloaded as unknown as Tone.ToneAudioBuffer);
+    await Promise.all([first, second]);
+
+    expect(h.loadBuffer).toHaveBeenCalledTimes(5);
+    expect(h.voices).toHaveLength(2);
+    expect(h.voices[0].buffer).toBe(reloaded);
+    expect(h.voices[1].buffer).toBe(reloaded);
+    expect(reloaded.dispose).not.toHaveBeenCalled();
+    expect(bank.getCacheStats().entries).toBe(2);
+  });
+
+  it("stop 取消按需重载，迟到 buffer 释放且停止后的播放不复用取消请求", async () => {
+    const h = harness();
+    const bank = createSampleBank(h.dependencies, { cacheBudgetBytes: 2 });
+    await bank.loadInstrument("bass");
+    let release!: (buffer: Tone.ToneAudioBuffer) => void;
+    let signal: AbortSignal | undefined;
+    h.loadBuffer.mockImplementationOnce((_url, _expectedSha256, receivedSignal) => {
+      signal = receivedSignal;
+      return new Promise((resolve) => { release = resolve; });
+    });
+    const playing = bank.playSample("bass", 37, 60, 0.5);
+    await vi.waitFor(() => expect(h.loadBuffer).toHaveBeenCalledTimes(5));
+    bank.stopSamples();
+    expect(signal?.aborted).toBe(true);
+    const stale: FakeBuffer = { url: "one.flac", dispose: vi.fn() };
+    release(stale as unknown as Tone.ToneAudioBuffer);
+    await playing;
+
+    expect(stale.dispose).toHaveBeenCalledOnce();
+    expect(h.voices).toHaveLength(0);
+    expect(bank.getCacheStats().entries).toBe(2);
+    await bank.playSample("bass", 37, 60, 0.5);
+    expect(h.loadBuffer).toHaveBeenCalledTimes(6);
+    expect(h.voices).toHaveLength(1);
+    expect(h.voices[0].buffer).not.toBe(stale);
   });
 
   it("播放已驻留采样会刷新 LRU，后续加载其他乐器不会误淘汰", async () => {
