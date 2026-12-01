@@ -6,7 +6,9 @@
   <p><strong>把声音变成乐谱，把练习变成现场。</strong></p>
 
   <p>
-    <a href="https://chuangyue-workshop-221garhe2if.qoder.zone"><strong>在线体验</strong></a>
+    <a href="https://mw2wbyys6t-sudo.github.io/score-workshop/"><strong>在线体验</strong></a>
+    ·
+    <a href="https://chuangyue-workshop-221garhe2if.qoder.zone">Qoder Site</a>
     ·
     <a href="#快速开始">本地运行</a>
     ·
@@ -46,7 +48,7 @@
 
 ## 在线体验
 
-打开 **<https://chuangyue-workshop-221garhe2if.qoder.zone>**，进入工作台后可以：
+打开 **<https://mw2wbyys6t-sudo.github.io/score-workshop/>**，进入工作台后可以：
 
 1. 选择“公版曲库”或“扩展曲库”中的曲目；
 2. 等待钢琴/吉他采样加载完成，点击播放；
