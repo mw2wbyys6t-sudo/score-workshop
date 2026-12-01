@@ -12,6 +12,7 @@
     "build:site:samples": "node scripts/build-site-assets.mjs",
     "build:site:fingering": "node scripts/generate-demo-fingering.mjs",
     "build:site": "node scripts/build-qoder-site.mjs",
+    "build:pages": "node scripts/build-github-pages.mjs",
     "preview:site": "vite preview --config vite.site.config.ts --host 127.0.0.1 --port 4180"
   },
   "dependencies": {

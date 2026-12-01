@@ -32,6 +32,8 @@ __pycache__/
 # Qoder Site 构建产物与本地发布记录（可重复生成，不含源码）
 /web/qoder-site-public/
 /web/qoder-site-dist/
+/web/github-pages-dist/
+/web/github-pages-dist.json
 /web/.*.qoder.site
 
 # 完整真实采样库（916MB，CC0，可由 scripts/build-sample-assets.py 重建）
