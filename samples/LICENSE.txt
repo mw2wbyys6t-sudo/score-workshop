@@ -1,0 +1,7 @@
+All delivered recordings are CC0-1.0.
+
+Meta Piano and Meta Steel Guitar: https://github.com/facebookincubator/Meta-open-sound
+Growlybass: https://github.com/sfzinstruments/karoryfer.growlybass
+Big Rusty Drums: https://github.com/sfzinstruments/karoryfer.big-rusty-drums
+
+Only original recording PCM is delivered. The original SFZ microphone controls, EQ, limiter, mute groups and keyswitches are not reproduced.
