@@ -55,6 +55,12 @@ describe("SiteLanding", () => {
     expect(html).not.toMatch(/准确率\s*\d/);
   });
 
+  it("shows the latest content update on the availability panel", () => {
+    expect(html).toContain("最近更新：2026-12-01");
+    expect(html).toContain("5:20AM");
+    expect(html).toContain("扩展曲库");
+  });
+
   it("uses the selected headphones woman artwork for both brand marks", () => {
     const marks = html.match(/<img[^>]*class="site-brand-mark"[^>]*>/g) ?? [];
     expect(marks).toHaveLength(2);

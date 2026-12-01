@@ -252,6 +252,8 @@ export default function SiteLanding() {
             </div>
           </div>
           <p className="site-availability-note">
+            <strong>最近更新：2026-12-01</strong> · 扩展曲库新增《5:20AM》转谱体验，并同步当前完整版站点构建。
+            <br />
             线上演示页面会禁用依赖本地服务的入口，并说明原因；不会用静态示例冒充音频识别结果。
           </p>
         </section>
